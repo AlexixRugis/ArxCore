@@ -99,8 +99,8 @@ module exec_stage
   // -----------
 
   // MULDIV UNIT
-  // Запрос в MDU выдаётся один раз на инструкцию, результат забирается
-  // в такте передачи инструкции в MEM.
+  // One MDU request per instruction; the result is taken when the instruction
+  // moves to MEM.
 
   logic            mdu_issued_ff;
   logic            mdu_valid_in;
@@ -154,7 +154,7 @@ module exec_stage
     down_data_o.mem_op_type = data_ff.mem_op_type;
   end
 
-  // JALR: младший бит цели обнуляется (RISC-V spec)
+  // JALR clears bit 0 of the target
   logic [XLEN-1:0] redir_target;
   assign redir_target = (data_ff.pc_addr_type == BRANCH_REG_IMM ? data_ff.rs1 : data_ff.pc) + data_ff.imm;
   assign redir_pc_o = {redir_target[XLEN-1:1], 1'b0};

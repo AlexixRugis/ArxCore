@@ -1,4 +1,4 @@
-// Условные ветвления: срабатывание, несрабатывание, отмена инструкций в тени.
+// Conditional branches: taken, not taken, shadow squash.
 #include "test_macros.h"
 
 TEST_BEGIN
@@ -13,7 +13,7 @@ TEST_BEGIN
     TEST_BR_NOT_TAKEN( 8, bne,  5, 5)
     TEST_BR_NOT_TAKEN( 9, bne,  -1, -1)
 
-    // BLT / BGE (знаковые)
+    // BLT / BGE (signed)
     TEST_BR_TAKEN    (10, blt,  0, 1)
     TEST_BR_TAKEN    (11, blt,  -1, 1)
     TEST_BR_TAKEN    (12, blt,  -2, -1)
@@ -30,7 +30,7 @@ TEST_BEGIN
     TEST_BR_NOT_TAKEN(25, bge,  -1, 1)
     TEST_BR_NOT_TAKEN(26, bge,  0x80000000, 0x7fffffff)
 
-    // BLTU / BGEU (беззнаковые)
+    // BLTU / BGEU (unsigned)
     TEST_BR_TAKEN    (30, bltu, 0, 1)
     TEST_BR_TAKEN    (31, bltu, 1, -1)
     TEST_BR_TAKEN    (32, bltu, 0x7fffffff, 0x80000000)
@@ -43,7 +43,7 @@ TEST_BEGIN
     TEST_BR_NOT_TAKEN(43, bgeu, 1, -1)
     TEST_BR_NOT_TAKEN(44, bgeu, 0, 1)
 
-    // Ветвление назад: цикл на 10 итераций
+    // Backward branch: 10-iteration loop
     TEST_CASE(50, x14, 10,
         li x14, 0;
         li x1, 10;
@@ -51,7 +51,7 @@ TEST_BEGIN
         addi x1, x1, -1;
         bne x1, zero, 1b)
 
-    // Подряд идущие ветвления, обе ветки сработавшие
+    // Two taken branches in a row
     TEST_CASE(51, x10, 0,
         li x10, 0;
         li x1, 1;
@@ -61,7 +61,7 @@ TEST_BEGIN
         addi x10, x10, 1;
     2:  nop)
 
-    // Несработавшее ветвление сразу за сработавшим
+    // Not-taken branch right after a taken one
     TEST_CASE(52, x10, 1,
         li x10, 0;
         li x1, 1;
@@ -69,7 +69,7 @@ TEST_BEGIN
         addi x10, x10, 1;
         beq x1, zero, fail)
 
-    // Ветвление по значению, вычисленному непосредственно перед ним
+    // Branch on a value computed right before it
     TEST_CASE(53, x10, 0,
         li x10, 0;
         li x1, 3;

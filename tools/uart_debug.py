@@ -15,7 +15,7 @@ import threading
 from enum import IntEnum
 
 # ============================================================================
-# Коды команд (соответствуют таблице из чата)
+# Command codes
 # ============================================================================
 class Command(IntEnum):
     CMD_HALT          = 0x00
@@ -29,7 +29,7 @@ class Command(IntEnum):
 
 
 # ============================================================================
-# Коды статуса
+# Status codes
 # ============================================================================
 class Status(IntEnum):
     STATUS_OK            = 0x00
@@ -39,24 +39,24 @@ class Status(IntEnum):
 
 
 # ============================================================================
-# Класс исключения для ошибок протокола
+# Protocol error
 # ============================================================================
 class DebugProtocolError(Exception):
     pass
 
 
 # ============================================================================
-# Основной класс для работы с UART
+# UART debugger client
 # ============================================================================
 class UARTDebugger:
     def __init__(self, port: str, baudrate: int = 115200, timeout: float = 2.0):
         """
-        Инициализация UART соединения
+        UART connection parameters
         
         Args:
-            port: COM порт (например, 'COM3' на Windows или '/dev/ttyUSB0' на Linux)
-            baudrate: скорость UART
-            timeout: таймаут в секундах
+            port: serial port ('COM3' on Windows, '/dev/ttyUSB0' on Linux)
+            baudrate: UART baud rate
+            timeout: timeout in seconds
         """
         self.port = port
         self.baudrate = baudrate
@@ -65,7 +65,7 @@ class UARTDebugger:
         self.next_id = 1
         
     def connect(self):
-        """Открытие UART соединения"""
+        """Open the UART connection"""
         try:
             self.ser = serial.Serial(
                 port=self.port,
@@ -80,23 +80,23 @@ class UARTDebugger:
             raise DebugProtocolError(f"Failed to connect: {e}")
     
     def disconnect(self):
-        """Закрытие UART соединения"""
+        """Close the UART connection"""
         if self.ser and self.ser.is_open:
             self.ser.close()
             print("Disconnected")
     
     def _next_id(self) -> int:
-        """Генерация следующего ID пакета"""
+        """Next packet ID"""
         id_val = self.next_id
         self.next_id = (self.next_id + 1) & 0xFF
         return id_val
     
     def _send_packet(self, cmd: int, data: bytes = b'', packet_id: Optional[int] = None) -> int:
         """
-        Отправка пакета
+        Send a packet
         
         Returns:
-            ID отправленного пакета
+            ID of the sent packet
         """
         if packet_id is None:
             packet_id = self._next_id()
@@ -105,7 +105,7 @@ class UARTDebugger:
         if length > 255:
             raise DebugProtocolError(f"Data too long: {length} > 255")
         
-        # Формирование пакета: [CMD][ID][LEN][DATA]
+        # Packet: [CMD][ID][LEN][DATA]
         packet = bytes([cmd, packet_id, length]) + data
         
         self.ser.write(packet)
@@ -117,19 +117,19 @@ class UARTDebugger:
     
     def _receive_response(self, expected_id: Optional[int] = None) -> Tuple[int, int, bytes]:
         """
-        Прием ответа
+        Receive a response
         
         Returns:
             (status, id, data)
         """
-        # Чтение заголовка (3 байта)
+        # Header (3 bytes)
         header = self.ser.read(3)
         if len(header) < 3:
             raise DebugProtocolError("Timeout waiting for response header")
         
         status, resp_id, length = header
         
-        # Чтение данных
+        # Payload
         data = b''
         if length > 0:
             data = self.ser.read(length)
@@ -140,11 +140,11 @@ class UARTDebugger:
         #if length > 0:
         #    print(f"         Data: {' '.join([f'0x{b:02X}' for b in data])}")
         
-        # Проверка ID, если ожидается конкретный
+        # Check the ID if a specific one is expected
         if expected_id is not None and resp_id != expected_id:
             print(f"Warning: Expected ID 0x{expected_id:02X}, got 0x{resp_id:02X}")
         
-        # Проверка статуса
+        # Check the status
         if status != Status.STATUS_OK:
             print(f"Warning: Non-OK status: 0x{status:02X}")
         
@@ -161,26 +161,26 @@ class UARTDebugger:
         return status, resp_id, resp_data
     
     # ========================================================================
-    # Высокоуровневые команды
+    # High-level commands
     # ========================================================================
     
     def halt(self) -> bool:
-        """Остановка ядра"""
+        """Halt the core"""
         status, _, _ = self.execute_command(Command.CMD_HALT, b'')
         return status == Status.STATUS_OK
     
     def resume(self) -> bool:
-        """Возобновление выполнения"""
+        """Resume the core"""
         status, _, _ = self.execute_command(Command.CMD_RESUME, b'')
         return status == Status.STATUS_OK
     
     def soft_rst(self) -> bool:
-        """Сброс ядра"""
+        """Reset the core"""
         status, _, _, = self.execute_command(Command.CMD_SOFT_RST, b'')
         return status == Status.STATUS_OK
     
     def get_state(self) -> Optional[dict]:
-        """Получение текущего состояния ядра"""
+        """Get the core state"""
         status, _, resp_data = self.execute_command(Command.CMD_GET_STATE, b'')
         if status != Status.STATUS_OK:
             return None
@@ -189,11 +189,11 @@ class UARTDebugger:
         return { 'is_halted' : bool(resp_data[0]) }
     
     # ========================================================================
-    # Работа с программной памятью
+    # Program memory
     # ========================================================================
     
     def read_prog(self, address: int, size: int) -> Optional[bytes]:
-        """Чтение из памяти программ"""
+        """Read program memory"""
         if size < 1 or size > 255:
             raise ValueError(f"Invalid size: {size}")
         
@@ -206,7 +206,7 @@ class UARTDebugger:
         return None
     
     def write_prog(self, address: int, data_bytes: bytes) -> bool:
-        """Запись в память программ"""
+        """Write program memory"""
         if len(data_bytes) < 1 or len(data_bytes) > 255:
             raise ValueError(f"Invalid data length: {len(data_bytes)}")
         
@@ -217,11 +217,11 @@ class UARTDebugger:
         return status == Status.STATUS_OK
     
     # ========================================================================
-    # Работа с памятью данных
+    # Data memory
     # ========================================================================
     
     def read_data(self, address: int, size: int) -> Optional[bytes]:
-        """Чтение из памяти данных"""
+        """Read data memory"""
         if size < 1 or size > 255:
             raise ValueError(f"Invalid size: {size}")
         
@@ -234,7 +234,7 @@ class UARTDebugger:
         return None
     
     def write_data(self, address: int, data_bytes: bytes) -> bool:
-        """Запись в память данных"""
+        """Write data memory"""
         if len(data_bytes) < 1 or len(data_bytes) > 255:
             raise ValueError(f"Invalid data length: {len(data_bytes)}")
         
@@ -320,14 +320,14 @@ def run_tests(debugger: UARTDebugger):
         print("Core reset successfully")
 
 # ============================================================================
-# Функции для работы с HEX форматом
+# HEX file helpers
 # ============================================================================
 def parse_hex_file(filename: str) -> bytes:
     """
-    Парсинг простого HEX файла с байтами через пробел
-    Формат: только байты в hex через пробел, игнорируем всё кроме hex чисел
+    Parse a simple HEX file with space-separated bytes;
+    anything that is not a hex byte is ignored.
     
-    Пример:
+    Example:
         00 11 22 33 44 55 66 77
         88 99 AA BB CC DD EE FF
     """
@@ -340,13 +340,13 @@ def parse_hex_file(filename: str) -> bytes:
                 if not line or line.startswith('#'):
                     continue
                 
-                # Разбиваем строку на части
+                # Split the line
                 for token in line.split():
-                    # Пропускаем комментарии
+                    # Skip comments
                     if token.startswith('#'):
                         break
                     
-                    # Парсим hex байт
+                    # Parse a hex byte
                     try:
                         byte_val = int(token, 16)
                         if 0 <= byte_val <= 255:
@@ -354,7 +354,7 @@ def parse_hex_file(filename: str) -> bytes:
                         else:
                             raise DebugProtocolError(f"Invalid byte value at line {line_num}: {token}")
                     except ValueError:
-                        # Игнорируем не-hex токены (могут быть комментариями)
+                        # Ignore non-hex tokens (may be comments)
                         pass
             
     except FileNotFoundError:
@@ -366,14 +366,14 @@ def parse_hex_file(filename: str) -> bytes:
 
 def write_hex_file(filename: str, data: bytes, start_addr: int, bytes_per_line: int = 16) -> None:
     """
-    Запись данных в простой HEX формат (байты через пробел)
+    Write data as a simple HEX file (space-separated bytes)
     """
     with open(filename, 'w') as f:
         f.write(f"# Dump from memory\n")
         f.write(f"# Format: hex bytes separated by spaces\n")
         f.write(f"# Start addr: {start_addr} Length : {len(data)}\n\n")
         
-        # Записываем байты
+        # Bytes
         for i in range(0, len(data), bytes_per_line):
             chunk = data[i:min(len(data), i + bytes_per_line)]
             line = ' '.join([f"{b:02X}" for b in chunk])
@@ -382,10 +382,10 @@ def write_hex_file(filename: str, data: bytes, start_addr: int, bytes_per_line: 
         f.write("\n# End of dump\n")
 
 # ============================================================================
-# Функции для работы с файлами и памятью
+# File and memory helpers
 # ============================================================================
 def upload_firmware(debugger: UARTDebugger, filename: str, start_addr: int):
-    """Загрузка прошивки в память программ"""
+    """Upload firmware to program memory"""
     print(f"Uploading firmware from {filename} to 0x{start_addr:08X}...")
     
     data = parse_hex_file(filename)
@@ -423,7 +423,7 @@ def upload_firmware(debugger: UARTDebugger, filename: str, start_addr: int):
     return True
 
 def dump_firmware(debugger: UARTDebugger, filename: str, start_addr: int, length: int):
-    """Дамп памяти программ в файл"""
+    """Dump program memory to a file"""
     print(f"Dumping firmware to {filename} (0x{start_addr:08X}, {length} bytes)...")
     
     all_data = bytearray()
@@ -465,7 +465,7 @@ def dump_firmware(debugger: UARTDebugger, filename: str, start_addr: int, length
     return True
 
 def upload_memory(debugger: UARTDebugger, filename: str, start_addr: int):
-    """Загрузка данных в память данных"""
+    """Upload data memory"""
     print(f"Uploading data memory from {filename} to 0x{start_addr:08X}...")
     
     data = parse_hex_file(filename)
@@ -503,7 +503,7 @@ def upload_memory(debugger: UARTDebugger, filename: str, start_addr: int):
     return True
 
 def dump_memory(debugger: UARTDebugger, filename: str, start_addr: int, length: int):
-    """Дамп памяти данных в файл"""
+    """Dump data memory to a file"""
     print(f"Dumping data memory to {filename} (0x{start_addr:08X}, {length} bytes)...")
     
     all_data = bytearray()

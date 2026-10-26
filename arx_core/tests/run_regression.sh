@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Регрессия ядра: собирает software/tests, прогоняет каждый тест на эталонной
-# модели ISA (tools/refsim.py) и на RTL (arx_core_tb в Questa).
+# Core regression: builds software/tests and runs each test on the reference
+# ISA model (tools/refsim.py) and on RTL (arx_core_tb in Questa).
 #
-# Использование: run_regression.sh [--no-ref] [--timeout <cycles>] [test ...]
-#   test     - имя теста без .elf (по умолчанию все)
-#   --no-ref - не запускать эталонную модель
+# Usage: run_regression.sh [--no-ref] [--timeout <cycles>] [test ...]
+#   test     - test name without .elf (default: all)
+#   --no-ref - skip the reference model
 
 set -Eeuo pipefail
 
@@ -31,13 +31,13 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ${run_ref} -eq 1 && ! -x "${refsim_py}" ]]; then
-    echo "Эталонная модель не установлена, пропускаю (см. tools/refsim.py)." >&2
+    echo "Reference model is not installed, skipping (see tools/refsim.py)." >&2
     run_ref=0
 fi
 
 mkdir -p "${out_dir}"
 
-echo "== Сборка тестов"
+echo "== Build tests"
 cmake -S "${tests_src}" -B "${build_dir}" >"${out_dir}/cmake.log"
 cmake --build "${build_dir}" -j"$(nproc)" >>"${out_dir}/cmake.log" 2>&1 \
     || { cat "${out_dir}/cmake.log"; exit 1; }
@@ -48,7 +48,7 @@ if [[ ${#selected[@]} -eq 0 ]]; then
     done
 fi
 
-echo "== Компиляция RTL"
+echo "== Compile RTL"
 cd "${script_dir}"
 vsim -c -do "do compile.do; quit -f" >"${out_dir}/compile.log" 2>&1
 vopt -work work arx_core_tb -o arx_core_tb_opt >>"${out_dir}/compile.log" 2>&1
@@ -57,7 +57,7 @@ if ! grep -q "Errors: 0" "${out_dir}/compile.log" || grep -q "^\*\* Error" "${ou
     exit 1
 fi
 
-# Результат по логу: PASS / FAIL / TIMEOUT / ERROR
+# Verdict from a log: PASS / FAIL / TIMEOUT / ERROR
 verdict() {
     if grep -q "TEST PASSED" "$1"; then echo PASS
     elif grep -q "TEST FAILED" "$1"; then echo "FAIL($(grep -o 'check [0-9]*' "$1" | head -1))"
@@ -66,12 +66,12 @@ verdict() {
     fi
 }
 
-echo "== Прогон"
+echo "== Run"
 printf "%-14s %-16s %-16s %s\n" "test" "ref" "rtl" "cycles"
 failed=0
 for name in "${selected[@]}"; do
     elf="${build_dir}/${name}.elf"
-    [[ -f "${elf}" ]] || { echo "Нет теста ${name}" >&2; failed=1; continue; }
+    [[ -f "${elf}" ]] || { echo "No test ${name}" >&2; failed=1; continue; }
 
     ref="-"
     if [[ ${run_ref} -eq 1 ]]; then
@@ -88,7 +88,7 @@ for name in "${selected[@]}"; do
         -do "run -all; quit -f" >"${out_dir}/${name}.rtl.log" 2>&1 || true
     rtl=$(verdict "${out_dir}/${name}.rtl.log")
 
-    # время завершения в тактах (период 10 нс, сброс 10 тактов)
+    # finish time in cycles (10 ns period, includes reset)
     cycles=$(grep -oE "Time: [0-9]+ ns" "${out_dir}/${name}.rtl.log" | tail -1 | grep -oE "[0-9]+" || true)
     [[ -n "${cycles}" ]] && cycles=$((cycles / 10)) || cycles="-"
 
@@ -96,7 +96,7 @@ for name in "${selected[@]}"; do
     [[ "${rtl}" == PASS && ( ${run_ref} -eq 0 || "${ref}" == PASS ) ]] || failed=1
 done
 
-echo "Логи: ${out_dir}"
+echo "Logs: ${out_dir}"
 if [[ ${failed} -ne 0 ]]; then
     echo "== REGRESSION FAILED"
     exit 1

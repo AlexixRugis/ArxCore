@@ -1,5 +1,5 @@
-// Стартовый код для тестов: стек, .bss, .data, вызов main и выход
-// через _test_exit(a0). Код 0 - PASS, иначе номер упавшей проверки.
+// Test startup: stack, .bss, .data, main, then _test_exit(a0).
+// a0 = 0 - PASS, otherwise the failed check number.
 #include "test_env.h"
 
 .section .text.boot
@@ -24,7 +24,7 @@ _start:
     call copy_words
 
     call main
-    // fallthrough: a0 = код возврата main
+    // fallthrough: a0 = main return value
 
 .globl _test_exit
 _test_exit:
@@ -35,7 +35,7 @@ _test_exit:
 1:
     j 1b
 
-// a0 = начало, a1 = конец (выровнены на 4)
+// a0 = start, a1 = end (word aligned)
 zero_words:
     bgeu a0, a1, 2f
 1:
@@ -45,7 +45,7 @@ zero_words:
 2:
     ret
 
-// a0 = dst, a1 = src, a2 = конец dst (выровнены на 4)
+// a0 = dst, a1 = src, a2 = dst end (word aligned)
 copy_words:
     bgeu a0, a2, 2f
 1:

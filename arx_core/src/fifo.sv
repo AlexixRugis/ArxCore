@@ -2,9 +2,8 @@ module fifo #(
     parameter unsigned DATA_W = 32,
     parameter unsigned DEPTH = 2,
     parameter bit BYPASS_EN = 1,
-    // 1: в полном состоянии up_ready_o = down_ready_i (приём одновременно
-    //    с выдачей), ready зависит от выхода комбинационно;
-    // 0: up_ready_o зависит только от заполненности (рвёт цепочки ready).
+    // 1: when full, up_ready_o follows down_ready_i (combinational path)
+    // 0: up_ready_o depends on fill level only
     parameter bit FULL_PASS_EN = 1
 ) (
     // Clocks and Resets

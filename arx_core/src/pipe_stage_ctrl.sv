@@ -1,12 +1,7 @@
-// Управление регистром стадии конвейера (valid/ready).
-//
-// Стадия хранит одну инструкцию во входном регистре. Регистр данных
-// стадия держит сама и обновляет по load_o:
-//   always_ff @(posedge clk) if (load_o) data_ff <= up_data_i;
-//
-// stall_i - инструкция в стадии не может уйти в этом такте
-// flush_i - инструкция в стадии отменяется (входящая принимается как обычно;
-//           фильтровать её, если нужно, стадия должна через up_valid_i)
+// Valid/ready control of a one-entry pipeline stage register.
+// The stage keeps its own data register: if (load_o) data_ff <= up_data_i;
+//   stall_i - the instruction cannot leave this cycle
+//   flush_i - drop the current instruction (the incoming one is still accepted)
 module pipe_stage_ctrl (
     input logic clk,
     input logic arstn,
@@ -20,9 +15,9 @@ module pipe_stage_ctrl (
     input logic stall_i,
     input logic flush_i,
 
-    output logic load_o,   // приём новой инструкции в регистр стадии
-    output logic fire_o,  // передача инструкции дальше
-    output logic valid_o  // в стадии есть инструкция
+    output logic load_o,
+    output logic fire_o,
+    output logic valid_o
 );
 
   logic valid_ff;

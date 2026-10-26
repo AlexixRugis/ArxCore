@@ -55,7 +55,6 @@ module writeback_stage
     end
   end
 
-  // ждём ответ памяти на загрузку/сохранение
   assign stall = data_ff.mem_op & ~mem_resp.valid;
 
   // -----------

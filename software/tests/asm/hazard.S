@@ -1,10 +1,10 @@
-// Зависимости по данным в конвейере: RAW на разных расстояниях,
-// WAW, длинные цепочки, зависимость ветвления/перехода от результата.
+// Pipeline data hazards: RAW at different distances, WAW, long chains,
+// branches and jumps depending on results.
 #include "test_macros.h"
 
 TEST_BEGIN
 
-    // RAW по результату: чтение через 0..4 инструкции
+    // RAW on the result, read 0..4 instructions later
     TEST_RR_DEST_BYPASS( 2, 0, add, 24, 13, 11)
     TEST_RR_DEST_BYPASS( 3, 1, add, 24, 13, 11)
     TEST_RR_DEST_BYPASS( 4, 2, add, 24, 13, 11)
@@ -18,7 +18,7 @@ TEST_BEGIN
     TEST_IMM_DEST_BYPASS(12, 0, addi, 24, 13, 11)
     TEST_IMM_DEST_BYPASS(13, 1, srai, 0xfffffff8, -64, 3)
 
-    // RAW по операндам на разных расстояниях
+    // RAW on operands at different distances
     TEST_RR_SRC_BYPASS(20, 0, 0, add, 24, 13, 11)
     TEST_RR_SRC_BYPASS(21, 0, 1, add, 24, 13, 11)
     TEST_RR_SRC_BYPASS(22, 0, 2, add, 24, 13, 11)
@@ -27,7 +27,7 @@ TEST_BEGIN
     TEST_RR_SRC_BYPASS(25, 1, 1, mul, 143, 13, 11)
     TEST_RR_SRC_BYPASS(26, 0, 0, divu, 1, 13, 11)
 
-    // Цепочка из зависимых инструкций
+    // Chain of dependent instructions
     TEST_CASE(30, x14, 10,
         li x14, 0;
         addi x14, x14, 1;
@@ -35,7 +35,7 @@ TEST_BEGIN
         addi x14, x14, 3;
         addi x14, x14, 4)
 
-    // Цепочка через несколько регистров
+    // Chain through several registers
     TEST_CASE(31, x14, 0x00000040,
         li x10, 1;
         slli x11, x10, 1;
@@ -45,7 +45,7 @@ TEST_BEGIN
         add x14, x10, x10;
         add x14, x14, x14)
 
-    // WAW: последняя запись побеждает
+    // WAW: the last write wins
     TEST_CASE(32, x14, 7,
         li x14, 1;
         li x14, 2;
@@ -64,13 +64,13 @@ TEST_BEGIN
         lw x14, 0(x1);
         li x14, 3)
 
-    // Чтение регистра, который пишется в той же инструкции
+    // Read and write the same register in one instruction
     TEST_CASE(36, x14, 0x000000ff,
         li x14, 0x0f;
         slli x14, x14, 4;
         ori x14, x14, 0x0f)
 
-    // Ветвление по результату загрузки / деления
+    // Branch on a load / divide result
     TEST_CASE(40, x10, 0,
         li x10, 0;
         la x1, hdat;
@@ -89,7 +89,7 @@ TEST_BEGIN
         addi x10, x10, 1;
     1:  nop)
 
-    // Переход по адресу из памяти
+    // Jump to an address loaded from memory
     TEST_CASE(42, x10, 0,
         li x10, 0;
         la x1, hjmp;
@@ -100,13 +100,13 @@ TEST_BEGIN
     hjmp_target:
         nop)
 
-    // Использование x0 не создаёт ложных зависимостей
+    // x0 creates no false dependencies
     TEST_CASE(43, x14, 5,
         li x1, 5;
         add x0, x1, x1;
         add x14, x0, x1)
 
-    // Сумма 1..100 в цикле с mul/div внутри
+    // Sum 1..100 in a loop with mul/div
     TEST_CASE(44, x14, 5050,
         li x14, 0;
         li x1, 1;

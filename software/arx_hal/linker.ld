@@ -34,7 +34,7 @@ SECTIONS
         _sdata_end = .;
     } > RAM
     
-    /* Обычные данные */
+    /* Data */
     .data : AT(_text_end + SIZEOF(.sdata))
     {
         . = ALIGN(4);
@@ -49,7 +49,7 @@ SECTIONS
     _sdata_load = LOADADDR(.sdata);
     _data_load = LOADADDR(.data);
 
-     /* Неинициализированные маленькие данные */
+     /* Small uninitialized data */
     .sbss :
     {
         . = ALIGN(4);
@@ -61,7 +61,7 @@ SECTIONS
         _sbss_end = .;
     } > RAM
     
-    /* Обычный BSS */
+    /* BSS */
     .bss :
     {
         . = ALIGN(64);
@@ -82,7 +82,7 @@ SECTIONS
         _heap_end = .;
     } > RAM
 
-    /* Стек */
+    /* Stack */
     .stack : {
         . = ALIGN(16);
         _stack_start = .;
@@ -90,8 +90,7 @@ SECTIONS
         _stack_top = .;
     } > RAM
 
-    /* Таблицы раскрутки стека (приходят из libgcc, например __udivdi3).
-       Исключения не используются, а без явного размещения секция
-       попадает в ROM сразу за .text и налезает на LMA .sdata. */
+    /* Unwind tables (from libgcc, e.g. __udivdi3) are not needed; left unplaced
+       they land in ROM right after .text and overlap the .sdata LMA. */
     /DISCARD/ : { *(.eh_frame) *(.eh_frame_hdr) }
 }

@@ -1,12 +1,11 @@
-// SoC arx_core для DE1-SoC.
-//
-// Кроссбар 3 x 4:
-//   masters: 0 - выборка инструкций ядра, 1 - данные ядра, 2 - debug_module (UART)
-//   slaves:  0 - ROM       0x0000_0000 (256 КБ, порт B: чтение и запись отладчиком)
-//            1 - RAM       0x2000_0000 (128 КБ)
-//            2 - периферия 0x4000_0000 (out_1, таймер)
+// ArxCore SoC for DE1-SoC.
+// Crossbar 3 x 4:
+//   masters: 0 - core fetch, 1 - core data, 2 - debug_module (UART)
+//   slaves:  0 - ROM         0x0000_0000 (256 KB, port B)
+//            1 - RAM         0x2000_0000 (128 KB)
+//            2 - peripherals 0x4000_0000 (out_1, timer)
 //            3 - JTAG-UART 0x6000_0000 (Avalon, Platform Designer)
-//   прочие адреса - error-slave кроссбара.
+//   other addresses - crossbar error slave
 module top (
     input logic clk_50_mhz,
     input logic arstn,
@@ -30,7 +29,7 @@ module top (
     output logic [3:0] pio_leds
 );
 
-  // sw[3] = 1 - ядро работает, 0 - новые запросы ядра в память задерживаются
+  // sw[3] = 0 pauses core memory requests
   logic clk_en;
   assign clk_en = sw[3];
 
@@ -166,7 +165,7 @@ module top (
       .dev_rdata_i(rom_rdata)
   );
 
-  // Порт A не используется: у него нет byte-enable для записи отладчиком
+  // Port A is unused: it has no byte enable for debugger writes
   rom i_rom (
       .clock_a(clk_50_mhz),
       .clock_b(clk_50_mhz),
@@ -342,7 +341,7 @@ module top (
   // -----------
 
   // INDICATION
-  // sw[2:0]: 000 - out_1, 001..011 - x1..x3, 100 - PC (IF), 101 - данные ROM
+  // sw[2:0]: 000 out_1, 001..011 x1..x3, 100 fetch PC, 101 ROM data
 
   logic [31:0] digit;
 

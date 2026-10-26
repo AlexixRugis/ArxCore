@@ -17,8 +17,7 @@ module debug_module #(
     output logic resume_req,
     input  logic is_halted,
 
-    // Порт в память (master кроссбара). Команды *_PROG и *_DATA
-    // используют абсолютные адреса и выполняются через этот порт.
+    // Crossbar master port; *_PROG and *_DATA commands use absolute addresses
     mem_req_if.master mem_req,
     mem_resp_if.slave mem_resp,
 
@@ -90,8 +89,7 @@ module debug_module #(
       .send_ack(out_send_ack)
   );
 
-  // Копировщики prog/data никогда не работают одновременно (команды
-  // выполняются по одной), поэтому их запросы объединяются в один порт.
+  // Commands run one at a time, so the prog/data copiers share one port
   logic [31:0] prog_addr;
   logic [31:0] prog_write_data;
   logic        prog_wr_en;

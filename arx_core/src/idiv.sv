@@ -52,7 +52,7 @@ module idiv
   always_comb begin
     case (opcode_in)
       IMDU_DIV: begin
-        // x / 0 = -1 независимо от знака x: частное уже 0xffffffff
+        // x / 0 = -1 for any sign of x (the quotient is already all ones)
         sign_res = (arg_1_in[XLEN-1] ^ arg_2_in[XLEN-1]) & (|arg_2_in);
       end
       IMDU_REM: begin

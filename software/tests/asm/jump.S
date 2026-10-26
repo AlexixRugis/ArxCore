@@ -1,9 +1,9 @@
-// JAL / JALR: адрес возврата, цель перехода, отмена инструкций в тени.
+// JAL / JALR: link value, target, shadow squash.
 #include "test_macros.h"
 
 TEST_BEGIN
 
-    // JAL: ra = адрес следующей инструкции
+    // JAL: ra = next instruction
     TEST_CASE(2, x14, 0,
         li x10, 0;
         jal x1, 1f;
@@ -14,13 +14,13 @@ TEST_BEGIN
         sub x14, x1, x2;
         or x14, x14, x10)
 
-    // JAL x0 (j): не пишет в x0
+    // JAL x0 (j) does not write x0
     TEST_CASE(3, x0, 0,
         j 1f;
         j fail;
     1:  nop)
 
-    // JALR: переход по регистру со смещением
+    // JALR with offset
     TEST_CASE(4, x14, 0,
         li x10, 0;
         la x2, 1f;
@@ -32,7 +32,7 @@ TEST_BEGIN
         sub x14, x1, x2;
         or x14, x14, x10)
 
-    // JALR: младший бит цели обнуляется
+    // JALR clears bit 0 of the target
     TEST_CASE(5, x10, 0,
         li x10, 0;
         la x2, 1f;
@@ -41,7 +41,7 @@ TEST_BEGIN
         j fail;
     1:  nop)
 
-    // JALR: rd == rs1 (цель читается до записи ra)
+    // JALR with rd == rs1 (target read before ra is written)
     TEST_CASE(6, x14, 0,
         la x1, 1f;
         jalr x1, 0(x1);
@@ -49,7 +49,7 @@ TEST_BEGIN
     1:  la x2, 2b;
         sub x14, x1, x2)
 
-    // JALR с отрицательным смещением
+    // JALR with negative offset
     TEST_CASE(7, x10, 0,
         li x10, 0;
         la x2, 1f;
@@ -59,13 +59,13 @@ TEST_BEGIN
         j fail;
     1:  nop)
 
-    // Вызов функции и возврат, вложенный вызов
+    // Nested call and return
     TEST_CASE(8, x14, 3,
         li x14, 0;
         jal x1, func_a;
         addi x14, x14, 1)
 
-    // JALR с нечётной целью: PC после перехода чётный, auipc и ra от него верны
+    // JALR to an odd target: PC stays even, auipc and ra are correct
     TEST_CASE(10, x14, 0,
         la x2, 1f;
         jalr x1, 1(x2);
@@ -77,7 +77,7 @@ TEST_BEGIN
         sub x6, x1, x6;
         or x14, x14, x6)
 
-    // Цель перехода по только что вычисленному адресу
+    // Jump to a just-computed address
     TEST_CASE(9, x10, 0,
         li x10, 0;
         la x2, 1f;

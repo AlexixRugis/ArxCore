@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Эталонная модель ISA для тестов ArxCore (Unicorn, RV32).
+"""Reference ISA model for ArxCore tests (Unicorn, RV32).
 
-Запускает тот же ELF, что и ArxCore_tb, с той же картой памяти и тем же
-протоколом завершения (запись в TEST_CTRL). Код выхода: 0 - PASS,
-1 - FAIL, 2 - таймаут или исключение.
+Runs the same ELF as arx_core_tb with the same memory map and the same exit
+protocol (TEST_CTRL write). Exit code: 0 - PASS, 1 - FAIL, 2 - timeout or
+exception.
 
-Установка зависимостей:
+Dependencies:
     python3 -m venv tools/.venv
     tools/.venv/bin/pip install unicorn pyelftools
 """
@@ -37,7 +37,7 @@ class Periph:
         if word == PERIPH_OUT:
             value = self.out
         elif word == PERIPH_TIMER:
-            self.timer += 1  # монотонный счётчик вместо реального времени
+            self.timer += 1  # monotonic counter instead of real time
             value = self.timer
         else:
             value = 0

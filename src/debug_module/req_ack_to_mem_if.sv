@@ -1,8 +1,6 @@
-// Адаптер протокола req/ack (debug_mem_copier) в mem_req_if/mem_resp_if.
-//
-// Клиент держит req и параметры запроса до ack. ack - однотактный импульс
-// в такте прихода ответа (для записи тоже), вместе с ним валидна rdata.
-// Одновременно в полёте не больше одного запроса.
+// req/ack (debug_mem_copier) to mem_req_if/mem_resp_if adapter.
+// The client holds req and its fields until ack; ack is a one-cycle pulse on the
+// response (writes too) with rdata valid. One request in flight.
 module req_ack_to_mem_if
   import arx_core_config_pkg::*;
 (

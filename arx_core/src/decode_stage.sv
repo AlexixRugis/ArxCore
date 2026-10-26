@@ -20,7 +20,7 @@ module decode_stage
     input  if2id_t up_data_i,
     // -----------
 
-    // FROM FETCH STAGE: INSTRUCTION (ответ памяти на запрос этой записи)
+    // FROM FETCH STAGE: INSTRUCTION (memory response for this entry)
     input  logic                  insn_valid_i,
     output logic                  insn_ready_o,
     input  logic [INSN_WIDTH-1:0] insn_i,
@@ -84,10 +84,9 @@ module decode_stage
 
   assign need_stall = (|(reg_use_cnt_ff[instr_fields.rs_1])) || (|(reg_use_cnt_ff[instr_fields.rs_2]));
 
-  // Стадия совмещена с ожиданием ответа памяти (бывшая IF2): в регистре
-  // стадии лежат pc/epoch, инструкция декодируется прямо из ответа.
-  // Запись устаревшей эпохи (после редиректа) не уходит в EX, но дожидается
-  // своего ответа и забирает его - соответствие запрос/ответ сохраняется.
+  // The stage register holds pc/epoch; the instruction is decoded straight from
+  // the memory response. A stale-epoch entry is not issued but still waits for
+  // and pops its response to keep requests and responses paired.
 
   assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
   assign stale = data_ff.epoch != epoch_next;

@@ -1,17 +1,15 @@
 `timescale 1ns / 1ps
 
-// Сквозной тест SoC (src/top.sv) с IP Altera, как run_elf_fpga.sh:
-// по UART-линии через debug_module останавливаем ядро, загружаем программу
-// в ROM, читаем её обратно, проверяем доступ отладчика к RAM и JTAG-UART
-// (через mem_if_to_avalon), сбрасываем и запускаем ядро. Программа сообщает
-// результат записью в TEST_CTRL (см. software/tests/common/test_env.h).
+// End-to-end SoC test (src/top.sv) with Altera IP, mirroring run_elf_fpga.sh:
+// over the UART line: halt, upload to ROM, read back, debugger access to RAM and
+// JTAG-UART (via mem_if_to_avalon), reset, resume, then wait for TEST_CTRL.
 //
-// Плюсарги: +FIRMWARE_PATH=<hex, 1 байт в строке> +FW_SIZE=<байт>
+// Plusargs: +FIRMWARE_PATH=<hex, one byte per line> +FW_SIZE=<bytes>
 module top_tb;
 
-  localparam int CLK_HALF = 10;  // 50 МГц
-  localparam int BIT_TICKS = 434;  // 115200 бод (BAUD_TICK_COUNT в uart_rs232_0)
-  localparam int CHUNK = 250;  // как upload_firmware в tools/uart_debug.py
+  localparam int CLK_HALF = 10;  // 50 MHz
+  localparam int BIT_TICKS = 434;  // 115200 baud (BAUD_TICK_COUNT in uart_rs232_0)
+  localparam int CHUNK = 250;  // same as upload_firmware in tools/uart_debug.py
   localparam int TIMEOUT_CYCLES = 20_000_000;
 
   localparam logic [7:0] CMD_HALT = 8'h00;
@@ -31,7 +29,7 @@ module top_tb;
   logic       uart_rx = 1'b1;  // tb -> DUT
   logic       uart_tx;  // DUT -> tb
   logic [3:0] btnn = 4'hf;
-  logic [3:0] sw = 4'b1000;  // sw[3] = 1: ядро не на паузе
+  logic [3:0] sw = 4'b1000;  // sw[3] = 1: core not paused
 
   always #(CLK_HALF) clk = ~clk;
 
@@ -63,11 +61,9 @@ module top_tb;
 
   // ---------------- UART ----------------
 
-  // Хост шлёт кадр с двумя стоп-битами, как tools/uart_debug.py
-  // (STOPBITS_TWO). Это важно: приёмник altera_up_rs232 считает
-  // бит за BAUD_TICK_COUNT + 1 = 435 тактов и перезапускается только после
-  // полного кадра, поэтому байты вплотную на 434 такта/бит он со временем
-  // перестаёт ловить (сдвиг ~11 тактов на байт).
+  // Two stop bits, like tools/uart_debug.py (STOPBITS_TWO). altera_up_rs232 counts
+  // 435 cycles per bit and re-arms only after a full frame, so back-to-back bytes
+  // at 434 cycles/bit drift ~11 cycles per byte until it loses sync.
   task automatic uart_send(input logic [7:0] b);
     logic [11:0] frame;
     frame = {2'b11, ^b, b, 1'b0};  // stop x2, even parity, data (LSB first), start
@@ -77,8 +73,7 @@ module top_tb;
     end
   endtask
 
-  // Приёмник работает постоянно и складывает байты в очередь:
-  // DUT может начать ответ, пока хост ещё передаёт стоп-биты.
+  // Always-on receiver: the DUT may start replying during the host stop bits.
   mailbox #(logic [7:0]) rx_bytes = new();
 
   initial begin
@@ -106,7 +101,7 @@ module top_tb;
     rx_bytes.get(b);
   endtask
 
-  // ---------------- протокол отладчика ----------------
+  // ---------------- debugger protocol ----------------
 
   logic [7:0] next_id = 8'h10;
 
@@ -137,7 +132,7 @@ module top_tb;
     q.push_back(addr[7:0]);
   endfunction
 
-  // ---------------- монитор результата ----------------
+  // ---------------- result monitor ----------------
 
   logic periph_wr;
   assign periph_wr = dut.xb_slv_req[2].valid && dut.xb_slv_req[2].ready && dut.xb_slv_req[2].we;
@@ -156,7 +151,7 @@ module top_tb;
     end
   end
 
-  // байты, которые UART-ядро приняло с ошибкой
+  // bytes received with the UART error flag
   always @(posedge clk) begin
     if (dut.from_uart_valid && dut.from_uart_ready && dut.from_uart_error)
       fail($sformatf("UART RX error flag on byte 0x%02h", dut.from_uart_data));
@@ -174,7 +169,7 @@ module top_tb;
     $finish;
   end
 
-  // ---------------- сценарий ----------------
+  // ---------------- sequence ----------------
 
   logic [7:0] fw[0:65535];
   int fw_size;
@@ -234,7 +229,7 @@ module top_tb;
     push_addr(req, 32'h6000_0004);
     req.push_back(8'd4);
     command(CMD_READ_DATA, req, resp);
-    // WSPACE - биты 31:16 регистра control
+    // WSPACE is control[31:16]
     if (resp.size() != 4 || {resp[3], resp[2]} == 16'h0)
       fail($sformatf("JTAG-UART control: WSPACE = 0 (%p)", resp));
     else $display("    JTAG-UART WSPACE = %0d", {resp[3], resp[2]});

@@ -69,8 +69,7 @@ module debug_module_tb;
         forever #(CLK_PERIOD/2) clk = ~clk;
     end
     
-    // Модель памяти на mem_req_if/mem_resp_if: случайные задержки ready
-    // запроса и ответа, один запрос в полёте.
+    // Bus memory model with random request/response stalls, one request in flight
     logic        resp_pending;
     logic [31:0] resp_rdata;
     logic        resp_we;
@@ -378,7 +377,7 @@ module debug_module_tb;
         send_byte_task(8'h00);  // addr[23:16]
         send_byte_task(8'h01);  // addr[15:8]
         send_byte_task(8'h23);  // addr[7:0]
-        send_byte_task(8'h04);  // read_len = 4 байта
+        send_byte_task(8'h04);  // read_len = 4
         
         receive_response();
         

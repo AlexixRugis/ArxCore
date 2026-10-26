@@ -1,9 +1,9 @@
-// syscalls.c - реализация системных вызовов для newlib
+// newlib system calls
 #include <sys/stat.h>
 #include <errno.h>
 #include <stdint.h>
 
-// Внешние ссылки на ваши устройства
+// Devices defined by the application
 extern volatile int* out;
 extern volatile int* timer;
 
@@ -13,15 +13,15 @@ volatile uint32_t* jtag_uart_status = (volatile uint32_t*)0x60000004;
 char out_buf[2048];
 unsigned int out_ind = 0;
 
-// Указатель на вершину кучи (должен быть определён в linker script)
+// Heap pointer (_end comes from the linker script)
 extern char _end;
 static char* heap_ptr = &_end;
 
 // ============================================
-// Обязательные системные вызовы для newlib
+// Required by newlib
 // ============================================
 
-// Вывод символов (для printf, puts и т.д.)
+// Character output (printf, puts, ...)
 int _write(int file, char *ptr, int len) {
     for (int i = 0; i < len; i++) {
         while (((*jtag_uart_status) >> 16) == 0);
@@ -31,15 +31,15 @@ int _write(int file, char *ptr, int len) {
     return len;
 }
 
-// Чтение символов (опционально)
+// Character input (not supported)
 int _read(int file, char *ptr, int len) {
-    return 0;  // Нет ввода
+    return 0;  // no input
 }
 
-// Управление памятью (для malloc)
+// Heap (malloc)
 void *_sbrk(int incr) {
     char* prev = heap_ptr;
-    // Определите конец RAM (0x20004000 для вашего случая)
+    // End of the heap
     char* heap_end = (char*)0x20004000;
     
     if (heap_ptr + incr > heap_end) {
@@ -51,7 +51,7 @@ void *_sbrk(int incr) {
 }
 
 // ============================================
-// Пустые реализации (для совместимости)
+// Stubs
 // ============================================
 int _close(int file) { return -1; }
 int _fstat(int file, struct stat *st) { 
@@ -63,7 +63,7 @@ int _lseek(int file, int ptr, int dir) { return 0; }
 void _exit(int status) { while (1); }
 
 // ============================================
-// Для поддержки C++
+// C++ support
 // ============================================
 void __attribute__((weak)) _init(void) {}
 void __attribute__((weak)) _fini(void) {}

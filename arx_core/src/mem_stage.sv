@@ -74,7 +74,7 @@ module mem_stage
       .wdata_o(decoded_wdata)
   );
 
-  // запрос выставляется в такте после приёма инструкции и держится до ready
+  // Request is raised the cycle after the instruction is loaded and held until ready
   logic mem_req_vld_ff;
   logic mem_req_pending;
 

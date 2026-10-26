@@ -1,4 +1,3 @@
-# Компиляция ядра и окружения arx_core_tb в библиотеку work
 vlib work
 vlog -lint -sv -work work -suppress 13314 \
 -F ../src/files.f \

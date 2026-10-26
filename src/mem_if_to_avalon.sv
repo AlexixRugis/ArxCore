@@ -1,9 +1,6 @@
-// Slave mem_req_if/mem_resp_if -> Avalon-MM master с подтверждением
-// (External Bus to Avalon Bridge: read/write держатся до acknowledge,
-// readdata валидна в такте acknowledge).
-//
-// На шину Avalon уходит смещение внутри региона: addr & OFFSET_MASK.
-// Одновременно обслуживается один запрос.
+// mem_req_if slave -> External Bus to Avalon Bridge master: read/write are held
+// until acknowledge, readdata is valid with acknowledge. The bridge gets the
+// offset inside the region (addr & OFFSET_MASK). One request at a time.
 module mem_if_to_avalon
   import arx_core_config_pkg::*;
 #(

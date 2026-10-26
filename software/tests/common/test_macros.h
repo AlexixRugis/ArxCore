@@ -1,8 +1,8 @@
-// Макросы для ассемблерных тестов (по мотивам riscv-tests).
+// Assembly test macros (after riscv-tests).
 //
-// gp (x3) хранит номер текущей проверки. При несовпадении управление
-// уходит на метку fail, которая сообщает номер в _test_exit.
-// Операнды: x1, x2; результат: x14; эталон: x7. Стек тесты не используют.
+// gp (x3) holds the current check number; a mismatch jumps to fail, which
+// reports it via _test_exit. Operands: x1, x2; result: x14; expected: x7.
+// Tests do not use the stack.
 #ifndef TEST_MACROS_H
 #define TEST_MACROS_H
 
@@ -22,7 +22,7 @@ fail:                \
 
 #define NOPS(n) .rept n; nop; .endr
 
-// ---------- Регистр-регистр ----------
+// ---------- register-register ----------
 
 #define TEST_RR(n, inst, exp, v1, v2) \
     li gp, n;                         \
@@ -32,7 +32,7 @@ fail:                \
     li x7, exp;                       \
     bne x14, x7, fail
 
-// Результат читается через `nops` инструкций после записи
+// Read the result `nops` instructions after the write
 #define TEST_RR_DEST_BYPASS(n, nops, inst, exp, v1, v2) \
     li gp, n;                                           \
     li x1, v1;                                          \
@@ -43,7 +43,7 @@ fail:                \
     li x7, exp;                                         \
     bne x6, x7, fail
 
-// Операнды готовы за `n1` и `n2` инструкций до использования
+// Operands become ready `n1` and `n2` instructions before use
 #define TEST_RR_SRC_BYPASS(n, n1, n2, inst, exp, v1, v2) \
     li gp, n;                                            \
     li x1, v1;                                           \
@@ -54,7 +54,7 @@ fail:                \
     li x7, exp;                                          \
     bne x14, x7, fail
 
-// rd совпадает с rs1 / rs2 / обоими
+// rd equals rs1 / rs2 / both
 #define TEST_RR_SRC1_EQ_DEST(n, inst, exp, v1, v2) \
     li gp, n;                                      \
     li x1, v1;                                     \
@@ -78,7 +78,7 @@ fail:                \
     li x7, exp;                                 \
     bne x1, x7, fail
 
-// Запись в x0 должна игнорироваться
+// Writes to x0 are ignored
 #define TEST_RR_ZERODEST(n, inst, v1, v2) \
     li gp, n;                             \
     li x1, v1;                            \
@@ -86,7 +86,7 @@ fail:                \
     inst x0, x1, x2;                      \
     bne x0, zero, fail
 
-// ---------- Регистр-непосредственное ----------
+// ---------- register-immediate ----------
 
 #define TEST_IMM(n, inst, exp, v1, imm) \
     li gp, n;                           \
@@ -111,18 +111,18 @@ fail:                \
     li x7, exp;                                           \
     bne x6, x7, fail
 
-// ---------- Произвольный код ----------
+// ---------- arbitrary code ----------
 
-// Выполнить code и сравнить регистр reg с эталоном
+// Run code and compare reg with the expected value
 #define TEST_CASE(n, reg, exp, code...) \
     li gp, n;                           \
     code;                               \
     li x7, exp;                         \
     bne reg, x7, fail
 
-// ---------- Загрузки / сохранения ----------
+// ---------- loads / stores ----------
 
-// Загрузка из base+off
+// Load from base+off
 #define TEST_LD(n, inst, exp, off, base) \
     li gp, n;                            \
     la x1, base;                         \
@@ -130,7 +130,7 @@ fail:                \
     li x7, exp;                          \
     bne x14, x7, fail
 
-// Сохранение v в base+off и чтение обратно тем же типом доступа
+// Store v to base+off and read it back with the matching load
 #define TEST_ST(n, ldi, sti, exp, v, off, base) \
     li gp, n;                                   \
     la x1, base;                                \
@@ -140,7 +140,7 @@ fail:                \
     li x7, exp;                                 \
     bne x14, x7, fail
 
-// Использование результата загрузки через `nops` инструкций
+// Use the loaded value `nops` instructions later
 #define TEST_LD_DEST_BYPASS(n, nops, inst, exp, off, base) \
     li gp, n;                                              \
     la x1, base;                                           \
@@ -150,9 +150,9 @@ fail:                \
     li x7, exp;                                            \
     bne x6, x7, fail
 
-// ---------- Ветвления ----------
+// ---------- branches ----------
 
-// Ветвление должно сработать; инструкции в тени не должны исполниться
+// Branch must be taken; shadow instructions must not execute
 #define TEST_BR_TAKEN(n, inst, v1, v2) \
     li gp, n;                          \
     li x1, v1;                         \
@@ -165,7 +165,7 @@ fail:                \
     j fail;                            \
 1:  bne x10, zero, fail
 
-// Ветвление не должно сработать
+// Branch must not be taken
 #define TEST_BR_NOT_TAKEN(n, inst, v1, v2) \
     li gp, n;                              \
     li x1, v1;                             \

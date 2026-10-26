@@ -1,5 +1,4 @@
-// Мини-фреймворк для тестов на C.
-// main() возвращает 0 при успехе или номер упавшей проверки.
+// C test helpers. main() returns 0 on success or the failed check number.
 #ifndef TEST_H
 #define TEST_H
 
@@ -9,7 +8,7 @@
 
 #define MMIO32(addr) (*(volatile uint32_t *)(addr))
 
-// Проверка: при ложном условии тест завершается с кодом n
+// Return n from the test if cond is false
 #define CHECK(n, cond)          \
     do {                        \
         if (!(cond)) return (n); \

@@ -1,9 +1,9 @@
-// Операции с непосредственным операндом, LUI, AUIPC.
+// Immediate operations, LUI, AUIPC.
 #include "test_macros.h"
 
 TEST_BEGIN
 
-    // ADDI (12-битный знаковый imm)
+    // ADDI (12-bit signed imm)
     TEST_IMM( 2, addi, 0x00000000, 0x00000000, 0x000)
     TEST_IMM( 3, addi, 0x00000002, 0x00000001, 0x001)
     TEST_IMM( 4, addi, 0xfffff800, 0x00000000, -2048)
@@ -13,7 +13,7 @@ TEST_BEGIN
     TEST_IMM( 8, addi, 0xffffffff, 0x00000000, -1)
     TEST_IMM( 9, addi, 0x00000000, 0xffffffff, 1)
 
-    // ANDI / ORI / XORI (imm расширяется знаком)
+    // ANDI / ORI / XORI (sign-extended imm)
     TEST_IMM(10, andi, 0xff00ff00, 0xff00ff00, -241)    // 0xf0f -> 0xffffff0f
     TEST_IMM(11, andi, 0x000000f0, 0x0ff00ff0, 0x0f0)
     TEST_IMM(12, andi, 0x0000000f, 0x00ff00ff, 0x70f)
@@ -39,7 +39,7 @@ TEST_BEGIN
     TEST_IMM(31, srai, 0x00ffffff, 0x7fffffff, 7)
     TEST_IMM(32, srai, 0xff030303, 0x81818181, 7)
 
-    // SLTI / SLTIU (у SLTIU imm тоже расширяется знаком)
+    // SLTI / SLTIU (SLTIU imm is sign-extended too)
     TEST_IMM(40, slti,  0, 0x00000000, 0)
     TEST_IMM(41, slti,  1, 0x00000003, 7)
     TEST_IMM(42, slti,  0, 0x00000007, 3)
@@ -58,7 +58,7 @@ TEST_BEGIN
     TEST_IMM_SRC1_EQ_DEST(60, addi, 24, 13, 11)
     TEST_IMM_SRC1_EQ_DEST(61, slli, 0x00000080, 1, 7)
 
-    // запись в x0
+    // write to x0
     TEST_CASE(62, x0, 0, li x1, 0x123; addi x0, x1, 5)
 
     // LUI
@@ -69,7 +69,7 @@ TEST_BEGIN
     TEST_CASE(74, x14, 0x00080000, lui x14, 0x80000; srai x14, x14, 12; slli x14, x14, 12; srli x14, x14, 12)
     TEST_CASE(75, x0,  0, lui x0, 0x80000)
 
-    // AUIPC: результат = адрес самой инструкции + (imm << 12)
+    // AUIPC: result = address of the auipc + (imm << 12)
     TEST_CASE(80, x14, 0x00002000,
         1: auipc x14, 2;
         la x1, 1b;

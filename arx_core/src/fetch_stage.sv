@@ -1,10 +1,7 @@
-// Выборка инструкций: одна стадия IF (выбор PC и запрос в память).
-//
-// Наружу два потока, которые потребляет Decode:
-//   down_*  - {pc, epoch} инструкции, запрос которой принят памятью;
-//   insn_*  - ответы памяти (FIFO) в том же порядке.
-// Каждой записи down_* соответствует ровно один ответ insn_*: Decode
-// забирает ответ, даже если инструкция отменена редиректом.
+// Fetch stage: PC select and memory request.
+// down_* carries {pc, epoch} once memory accepts the request, insn_* carries the
+// responses in the same order. Every down_* entry has exactly one insn_* response,
+// which decode pops even if the instruction was redirected away.
 module fetch_stage
   import arx_core_config_pkg::*, pipeline_pkg::*;
 (
@@ -59,8 +56,7 @@ module fetch_stage
   logic mem_req_vld_ff;
   logic mem_req_pending;
 
-  // REDIR: если редирект пришёл, когда стадия не может принять новый PC,
-  // он запоминается до следующего load
+  // REDIR: keep a redirect that arrives while the stage cannot load a new PC
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -79,7 +75,7 @@ module fetch_stage
     end
   end
 
-  // STAGE: выбор PC и запрос в память
+  // STAGE
 
   pipe_stage_ctrl i_ctrl (
       .clk  (clk),
@@ -120,8 +116,8 @@ module fetch_stage
     end
   end
 
-  // запрос выставляется в такте после выбора PC и держится до ready;
-  // в Decode инструкция уходит, когда запрос принят
+  // Request is raised the cycle after PC select and held until ready;
+  // the entry moves to decode once the request is accepted
   assign mem_req_pending = mem_req_vld_ff & ~mem_req.ready;
   assign stall = mem_req_pending;
 
@@ -151,10 +147,9 @@ module fetch_stage
       .DATA_W(INSN_WIDTH),
       .DEPTH(4),
       .BYPASS_EN(1),
-      // ready ответа памяти не должен зависеть от готовности конвейера:
-      // иначе через кроссбар и порт памяти замыкается комбинационный цикл
-      // (resp.ready -> slave req.ready -> mem_stage stall -> ... -> resp.ready).
-      // В полёте не больше 2 запросов, FIFO на 4 места не переполняется.
+      // resp.ready must not depend on pipeline ready, otherwise a combinational
+      // loop closes through the crossbar (resp.ready -> slave req.ready ->
+      // mem_stage stall -> ... -> resp.ready). At most 2 requests in flight.
       .FULL_PASS_EN(0)
   ) i_fifo (
       .clk  (clk),

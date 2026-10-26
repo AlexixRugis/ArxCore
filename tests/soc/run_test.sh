@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Сквозной тест SoC с IP Altera (Questa + altera_mf_ver).
-# Использование: run_test.sh [elf]   (по умолчанию software/build_tests/c_periph.elf)
+# End-to-end SoC test with Altera IP (Questa + altera_mf_ver).
+# Usage: run_test.sh [elf]   (default: software/build_tests/c_periph.elf)
 
 set -Eeuo pipefail
 
@@ -15,7 +15,7 @@ cd "${work_dir}"
 riscv64-unknown-elf-objcopy -O binary "${elf}" firmware.bin
 xxd -p -c1 firmware.bin >firmware.hex
 fw_size=$(stat -c%s firmware.bin)
-cp "${repo}/rom.mif" .  # init_file ROM читается из текущего каталога
+cp "${repo}/rom.mif" .  # ROM init_file is read from the current directory
 
 rm -rf work && vlib work >/dev/null
 {

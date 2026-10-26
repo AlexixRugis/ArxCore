@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Юнит-тесты debug_module (Questa). Использование: run_tests.sh [tb ...]
+# debug_module unit tests (Questa). Usage: run_tests.sh [tb ...]
 
 set -Eeuo pipefail
 

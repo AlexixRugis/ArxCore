@@ -24,8 +24,8 @@ def parse_pc(tok):
 
 
 def load_disasm(elf_path, objdump_cmd="objdump"):
-    """Загружает дизассемблированный код из ELF через objdump.
-    Возвращает dict: {pc: "инструкция"}.
+    """Disassemble an ELF with objdump.
+    Returns dict: {pc: "instruction"}.
     """
     try:
         out = subprocess.check_output(
@@ -38,7 +38,7 @@ def load_disasm(elf_path, objdump_cmd="objdump"):
         sys.exit(f"[error] objdump failed:\n{e.stderr}")
 
     disasm = {}
-    # Строки вида: "   10000:\tauipc\tt0,0x0"
+    # Lines like: "   10000:\tauipc\tt0,0x0"
     rx = re.compile(r"^\s*([0-9a-fA-F]+):\s+(.+)$")
     for line in out.splitlines():
         m = rx.match(line)
@@ -119,7 +119,7 @@ def convert(rows, stages, disasm=None):
             ins = {"id": next_id, "pc": pc, "stage": 0}
             next_id += 1
             ev(cycle, f"I\t{ins['id']}\t{ins['id']}\t0")
-            # --- Метки ---
+            # --- labels ---
             mnem = disasm.get(pc, "???")
             ev(cycle, f"L\t{ins['id']}\t0\tPC={pc:#x} {mnem}")
             ev(cycle, f"L\t{ins['id']}\t1\tfetched at cycle {cycle}")

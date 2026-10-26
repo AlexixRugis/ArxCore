@@ -1,10 +1,10 @@
-// Загрузки/сохранения: все ширины и смещения, расширение знака,
-// чтение из ROM и RAM, зависимости через память.
+// Loads/stores: all widths and offsets, sign extension, ROM and RAM,
+// dependencies through memory.
 #include "test_macros.h"
 
 TEST_BEGIN
 
-    // LW / LH / LHU / LB / LBU из RAM (.data)
+    // LW / LH / LHU / LB / LBU from RAM (.data)
     TEST_LD( 2, lw,  0x00ff00ff, 0,  tdat)
     TEST_LD( 3, lw,  0xff00ff00, 4,  tdat)
     TEST_LD( 4, lw,  0x0ff00ff0, 8,  tdat)
@@ -33,14 +33,14 @@ TEST_BEGIN
     TEST_LD(29, lbu, 0x000000f0, 15, tdat)
     TEST_LD(30, lb,  0x0000000f, -1, tdat4)
 
-    // Загрузки из ROM (.rodata)
+    // Loads from ROM (.rodata)
     TEST_LD(35, lw,  0xdeadbeef, 0, rodat)
     TEST_LD(36, lhu, 0x0000dead, 2, rodat)
     TEST_LD(37, lh,  0xffffbeef, 0, rodat)
     TEST_LD(38, lbu, 0x000000ad, 2, rodat)
     TEST_LD(39, lb,  0xffffffde, 3, rodat)
 
-    // SW / SH / SB с чтением обратно
+    // SW / SH / SB with read back
     TEST_ST(40, lw,  sw, 0x00aa00aa, 0x00aa00aa, 0,  sbuf)
     TEST_ST(41, lw,  sw, 0xaa00aa00, 0xaa00aa00, 4,  sbuf)
     TEST_ST(42, lw,  sw, 0x0aa00aa0, 0x0aa00aa0, 8,  sbuf)
@@ -52,7 +52,7 @@ TEST_BEGIN
     TEST_ST(48, lbu, sb, 0x000000ef, 0x1234abef, 2,  sbuf)
     TEST_ST(49, lbu, sb, 0x0000000a, 0xfffff00a, 3,  sbuf)
 
-    // Частичная запись не портит соседние байты
+    // Partial writes keep neighbouring bytes
     TEST_CASE(50, x14, 0x11bb2233,
         la x1, sbuf;
         li x2, 0x11223344;
@@ -74,7 +74,7 @@ TEST_BEGIN
         sh x2, 22(x1);
         lw x14, 20(x1))
 
-    // Четыре подряд загрузки разных байт одного слова (t_llb_diff)
+    // Four back-to-back loads of different bytes of one word (t_llb_diff)
     TEST_CASE(52, x14, 0x03020100,
         la x1, sbuf;
         li x2, 0x03020100;
@@ -90,7 +90,7 @@ TEST_BEGIN
         or x14, x14, x12;
         or x14, x14, x13)
 
-    // Сохранение сразу после загрузки, адрес из только что загруженного значения
+    // Store right after a load, address taken from the loaded value
     TEST_CASE(53, x14, 0x0000c0de,
         la x1, ptr;
         lw x2, 0(x1);
@@ -98,16 +98,16 @@ TEST_BEGIN
         sw x10, 0(x2);
         lw x14, 0(x2))
 
-    // Загрузка -> использование результата через 0..3 инструкции
+    // Load-use at distance 0..3
     TEST_LD_DEST_BYPASS(60, 0, lw, 0x0ff00ff0, 8, tdat)
     TEST_LD_DEST_BYPASS(61, 1, lw, 0xf00ff00f, 12, tdat)
     TEST_LD_DEST_BYPASS(62, 2, lh, 0xffffff00, 4, tdat)
     TEST_LD_DEST_BYPASS(63, 3, lbu, 0x000000f0, 8, tdat)
 
-    // Загрузка в x0 не меняет x0
+    // Load into x0 keeps x0
     TEST_CASE(64, x0, 0, la x1, tdat; lw x0, 0(x1))
 
-    // Сохранение и немедленная загрузка по разным адресам того же слова
+    // Store then load at different addresses of the same word
     TEST_CASE(65, x14, 0x00005a5a,
         la x1, sbuf;
         sw zero, 28(x1);

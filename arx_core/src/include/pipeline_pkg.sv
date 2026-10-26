@@ -5,7 +5,7 @@ package pipeline_pkg;
   import branch_pkg::*;
   import instr_pkg::*;
 
-  // Инструкция идёт из Fetch в Decode отдельным потоком (ответы памяти)
+  // The instruction itself goes fetch -> decode as a separate response stream
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
     logic [ADDR_WIDTH-1:0]  pc;

@@ -1,4 +1,4 @@
-// Регистр-регистровые операции RV32I.
+// RV32I register-register operations.
 #include "test_macros.h"
 
 TEST_BEGIN
@@ -36,7 +36,7 @@ TEST_BEGIN
     TEST_RR(37, xor, 0xff00ff00, 0x0ff00ff0, 0xf0f0f0f0)
     TEST_RR(38, xor, 0x0ff00ff0, 0x00ff00ff, 0x0f0f0f0f)
 
-    // SLL / SRL / SRA (используются только младшие 5 бит rs2)
+    // SLL / SRL / SRA (only rs2[4:0] is used)
     TEST_RR(40, sll, 0x00000001, 0x00000001, 0)
     TEST_RR(41, sll, 0x00000080, 0x00000001, 7)
     TEST_RR(42, sll, 0x80000000, 0x00000001, 31)
@@ -74,13 +74,13 @@ TEST_BEGIN
     TEST_RR(75, sltu, 1, 0x00000000, 0xffffffff)
     TEST_RR(76, sltu, 1, 0xfffffffe, 0xffffffff)
 
-    // rd совпадает с источниками
+    // rd equals sources
     TEST_RR_SRC1_EQ_DEST (80, add, 24, 13, 11)
     TEST_RR_SRC2_EQ_DEST (81, sub,  2, 13, 11)
     TEST_RR_SRC12_EQ_DEST(82, add, 26, 13)
     TEST_RR_SRC12_EQ_DEST(83, xor,  0, 13)
 
-    // x0 как приёмник и как источник
+    // x0 as destination and source
     TEST_RR_ZERODEST(90, add, 0x11, 0x22)
     TEST_RR_ZERODEST(91, sll, 0x11, 3)
     TEST_CASE(92, x14, 15, li x1, 15; add x14, x0, x1)

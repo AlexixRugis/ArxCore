@@ -1,5 +1,5 @@
-// Небольшие алгоритмы: рекурсия, косвенные вызовы, switch,
-// 64-битная арифметика (libgcc), сортировка, CRC32.
+// Small algorithms: recursion, indirect calls, switch, 64-bit math (libgcc),
+// sorting, CRC32.
 #include "test.h"
 
 static uint32_t __attribute__((noinline)) fib(uint32_t n) {
@@ -45,24 +45,24 @@ static uint32_t lcg(void) {
 static int32_t arr[48];
 
 int main(void) {
-    // рекурсия
+    // recursion
     CHECK_EQ(1, fib(12), 144);
 
-    // CRC32 эталонной строки
+    // CRC32 check value
     static const char s[] = "123456789";
     CHECK_EQ(2, crc32((const uint8_t *)s, 9), 0xcbf43926u);
 
-    // косвенные вызовы
+    // indirect calls
     uint32_t acc = 100;
     for (int i = 0; i < 8; i++) acc = ops[i & 3](acc, (uint32_t)(i + 3));
     CHECK_EQ(3, acc, 72);
 
-    // switch с таблицей переходов
+    // switch jump table
     int csum = 0;
     for (int i = -1; i < 9; i++) csum += classify(i);
     CHECK_EQ(4, csum, 11 + 22 + 33 + 44 + 55 + 66 + 77 + 88 - 2);
 
-    // 64-битная арифметика
+    // 64-bit math
     volatile uint64_t a = 0x123456789abcdef0ull;
     volatile uint64_t b = 12345;
     CHECK_EQ(5, a / b, 0x000060a45f5207dbull);
@@ -72,7 +72,7 @@ int main(void) {
     CHECK_EQ(8, c >> 7, -0x2468acfll - 1);
     CHECK_EQ(9, (uint64_t)c >> 60, 0xf);
 
-    // сортировка вставками; сумма и xor должны сохраниться
+    // insertion sort; sum and xor must be preserved
     int32_t sum0 = 0, xor0 = 0;
     for (int i = 0; i < 48; i++) {
         arr[i] = (int32_t)lcg() - 0x400000;

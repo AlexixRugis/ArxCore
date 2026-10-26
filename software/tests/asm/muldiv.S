@@ -1,4 +1,4 @@
-// Расширение M: умножение, деление, граничные случаи.
+// M extension: multiply, divide, corner cases.
 #include "test_macros.h"
 
 TEST_BEGIN
@@ -15,7 +15,7 @@ TEST_BEGIN
     TEST_RR(10, mul, 0xffffffff, 0xffffffff, 0x00000001)
     TEST_RR(11, mul, 0x80000000, 0x80000000, 0xffffffff)
 
-    // MULH (знак x знак)
+    // MULH (signed x signed)
     TEST_RR(20, mulh, 0x00000000, 0x00000000, 0x00000000)
     TEST_RR(21, mulh, 0x00000000, 0x00000003, 0x00000007)
     TEST_RR(22, mulh, 0xffffffff, 0xffffffff, 0x00000001)
@@ -25,7 +25,7 @@ TEST_BEGIN
     TEST_RR(26, mulh, 0xffff0081, 0xaaaaaaab, 0x0002fe7d)
     TEST_RR(27, mulh, 0x3fffffff, 0x7fffffff, 0x7fffffff)
 
-    // MULHSU (знак x беззнак)
+    // MULHSU (signed x unsigned)
     TEST_RR(30, mulhsu, 0x00000000, 0x00000003, 0x00000007)
     TEST_RR(31, mulhsu, 0xffffffff, 0xffffffff, 0x00000001)
     TEST_RR(32, mulhsu, 0xffffffff, 0xffffffff, 0xffffffff)
@@ -33,7 +33,7 @@ TEST_BEGIN
     TEST_RR(34, mulhsu, 0x7ffffffe, 0x7fffffff, 0xffffffff)
     TEST_RR(35, mulhsu, 0xffff0081, 0xaaaaaaab, 0x0002fe7d)
 
-    // MULHU (беззнак x беззнак)
+    // MULHU (unsigned x unsigned)
     TEST_RR(40, mulhu, 0x00000000, 0x00000003, 0x00000007)
     TEST_RR(41, mulhu, 0x00000000, 0xffffffff, 0x00000001)
     TEST_RR(42, mulhu, 0xfffffffe, 0xffffffff, 0xffffffff)
@@ -47,8 +47,8 @@ TEST_BEGIN
     TEST_RR(53, div,  3, -20, -6)
     TEST_RR(54, div,  0, 5, 7)
     TEST_RR(55, div,  0x80000000, 0x80000000, 1)
-    TEST_RR(56, div,  0x80000000, 0x80000000, -1)   // переполнение
-    TEST_RR(57, div,  -1, 0x80000000, 0)            // деление на 0
+    TEST_RR(56, div,  0x80000000, 0x80000000, -1)   // overflow
+    TEST_RR(57, div,  -1, 0x80000000, 0)            // divide by zero
     TEST_RR(58, div,  -1, 1, 0)
     TEST_RR(59, div,  -1, 0, 0)
     TEST_RR(60, divu, 3, 20, 6)
@@ -68,8 +68,8 @@ TEST_BEGIN
     TEST_RR(72, rem,  2, 20, -6)
     TEST_RR(73, rem,  -2, -20, -6)
     TEST_RR(74, rem,  0, 0x80000000, 1)
-    TEST_RR(75, rem,  0, 0x80000000, -1)            // переполнение
-    TEST_RR(76, rem,  0x80000000, 0x80000000, 0)    // деление на 0
+    TEST_RR(75, rem,  0, 0x80000000, -1)            // overflow
+    TEST_RR(76, rem,  0x80000000, 0x80000000, 0)    // divide by zero
     TEST_RR(77, rem,  1, 1, 0)
     TEST_RR(78, rem,  0, 0, 0)
     TEST_RR(80, remu, 2, 20, 6)
@@ -82,7 +82,7 @@ TEST_BEGIN
     TEST_RR(87, remu, 1, 1, 0)
     TEST_RR(88, remu, 0, 0, 0)
 
-    // rd совпадает с источниками
+    // rd equals sources
     TEST_RR_SRC1_EQ_DEST (90, mul, 143, 13, 11)
     TEST_RR_SRC2_EQ_DEST (91, div, 1, 13, 11)
     TEST_RR_SRC12_EQ_DEST(92, mul, 169, 13)
@@ -90,7 +90,7 @@ TEST_BEGIN
     TEST_RR_ZERODEST     (94, mul, 13, 11)
     TEST_RR_ZERODEST     (95, div, 13, 11)
 
-    // Зависимые подряд: mul -> div -> rem -> mul
+    // Dependent chain: mul -> div -> rem -> mul
     TEST_CASE(96, x14, 0x00000021,
         li x1, 100;
         li x2, 7;
@@ -100,7 +100,7 @@ TEST_BEGIN
         mul x13, x12, x11;
         addi x14, x13, 33-200)
 
-    // Независимые mul/div вперемешку с ALU
+    // Independent mul/div mixed with ALU ops
     TEST_CASE(97, x14, 0,
         li x1, 1000;
         li x2, 10;

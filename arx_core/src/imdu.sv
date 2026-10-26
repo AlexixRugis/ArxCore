@@ -73,9 +73,8 @@ module imdu
       .ready_out(ready_out)
   );
 
-  // Умножитель комбинационный, поэтому умножение принимается только когда
-  // делитель свободен и его результат забран: выходы блоков не пересекаются
-  // и порядок результатов сохраняется.
+  // The multiplier is combinational: accept a mul only when the divider is idle,
+  // so unit outputs never overlap and results stay in order.
   logic div_idle;
   assign div_idle = div_ready_in & ~div_valid_out;
 

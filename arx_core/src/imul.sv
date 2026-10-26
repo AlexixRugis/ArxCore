@@ -68,7 +68,7 @@ module imul
     endcase
   end
 
-  // Комбинационный: результат готов в такте запроса
+  // Combinational: result is ready in the request cycle
   assign res_out   = mul_result;
   assign valid_out = valid_in;
   assign ready_in  = ready_out;

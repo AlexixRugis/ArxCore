@@ -1,8 +1,8 @@
-// Crossbar M master -> N slave (+ встроенный error-slave для адресов вне карты).
-// Правила (упрощают маршрутизацию ответов без id-reorder):
-//  1) master держит запросы только к одному slave, пока у него есть незавершённые;
-//  2) slave обслуживает одного master, пока у него есть незавершённые запросы;
-//  3) выбор master на свободный slave: round-robin.
+// M masters -> N slaves crossbar with a built-in error slave for unmapped addresses.
+// Responses stay in order without id reordering because:
+//  1) a master talks to one slave while it has outstanding requests;
+//  2) a slave serves one master while it has outstanding requests;
+//  3) a free slave picks a master round-robin.
 module crossbar
   import mem_map_pkg::*;
 #(
@@ -25,12 +25,12 @@ module crossbar
     mem_resp_if.slave slv_resp[N]
 );
 
-  localparam int NS    = N + 1;                    // + error-slave с индексом N
+  localparam int NS    = N + 1;                    // + error slave at index N
   localparam int SEL_W = $clog2(NS);
   localparam int M_W   = (M > 1) ? $clog2(M) : 1;
   localparam int CNT_W = $clog2(MAX_OUT + 1);
 
-  // ---------------- master-сторона (плоские массивы) ----------------
+  // ---------------- master side ----------------
   logic [M-1:0] mq_valid, mq_ready, mr_valid, mr_ready;
   logic [  ID_WIDTH-1:0] mq_id   [M];
   logic [ADDR_WIDTH-1:0] mq_addr [M];
@@ -41,7 +41,7 @@ module crossbar
   logic mr_we[M], mr_err[M];
   logic [XLEN-1:0] mr_rdata[M];
 
-  // Quartus Standard не поддерживает объявление genvar в заголовке for
+  // Quartus Standard does not accept genvar declared inside for
   genvar gm, gn;
 
   generate
@@ -63,7 +63,7 @@ module crossbar
     end
   endgenerate
 
-  // ---------------- slave-сторона (+ error-slave) ----------------
+  // ---------------- slave side (+ error slave) ----------------
   logic [NS-1:0] sq_valid, sq_ready, sr_valid, sr_ready;
   logic [  ID_WIDTH-1:0] sq_id   [NS];
   logic [ADDR_WIDTH-1:0] sq_addr [NS];
@@ -103,14 +103,14 @@ module crossbar
   assign sr_err[N]   = 1'b1;
   assign sr_rdata[N] = '0;
 
-  // ---------------- состояние ----------------
+  // ---------------- state ----------------
   logic [CNT_W-1:0] mcnt_q  [ M];
   logic [SEL_W-1:0] mcur_q  [ M];
   logic [CNT_W-1:0] scnt_q  [NS];
   logic [  M_W-1:0] sowner_q[NS];
   logic [  M_W-1:0] rr_q    [NS];
 
-  // ---------------- декодирование и арбитраж ----------------
+  // ---------------- decode and arbitration ----------------
   logic [SEL_W-1:0] msel    [ M];
   logic [    M-1:0] ord_ok;
   logic [    M-1:0] want    [NS];
@@ -152,7 +152,7 @@ module crossbar
     end
   end
 
-  // запрос master -> slave
+  // request: master -> slave
   always_comb begin
     for (int n = 0; n < NS; n++) begin
       sq_valid[n] = |gnt[n];
@@ -168,7 +168,7 @@ module crossbar
     end
   end
 
-  // ответ slave -> master-владелец
+  // response: slave -> owning master
   always_comb begin
     for (int m = 0; m < M; m++) begin
       mr_valid[m] = 1'b0;
@@ -188,7 +188,7 @@ module crossbar
     for (int n = 0; n < NS; n++) sr_ready[n] = (scnt_q[n] != 0) && mr_ready[sowner_q[n]];
   end
 
-  // ---------------- обновление счётчиков ----------------
+  // ---------------- counters ----------------
   logic [NS-1:0] sfire, rfire;
   logic [M-1:0] mfire_q, mfire_r;
   always_comb begin

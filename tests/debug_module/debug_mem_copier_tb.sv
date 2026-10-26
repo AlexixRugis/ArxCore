@@ -2,31 +2,31 @@
 
 module debug_mem_copier_tb;
 
-    // Параметры
+    // Parameters
     localparam CLK_PERIOD = 10;  // 100 MHz
     localparam TIMEOUT = 100000;
     
-    // Сигналы
+    // Signals
     reg clk;
     reg arstn;
     
-    // Управляющие сигналы
+    // Control
     reg         copy_req;
     reg         copy_write;
     wire        copy_ready;
     
-    // Входной пакет (от packet_parser)
+    // Input packet (from packet_parser)
     reg  [7:0]  inp_packet_len;
     reg  [7:0]  inp_packet_data;
     wire [7:0]  inp_packet_data_addr;
     wire        inp_packet_re;
     
-    // Выходной пакет (к packet_buffer)
+    // Output packet (to packet_buffer)
     wire [7:0]  out_packet_data;
     wire [7:0]  out_packet_data_addr;
     wire        out_packet_we;
     
-    // Интерфейс с памятью
+    // Memory interface
     wire [31:0] data_addr;
     wire [31:0] data_write_data;
     wire        data_wr_en;
@@ -35,18 +35,16 @@ module debug_mem_copier_tb;
     reg  [31:0] data_data;
     reg         data_ack;
     
-    // Модель памяти (простая)
-    reg [31:0] memory [0:255];  // 256 слов памяти
+    // Memory model
+    reg [31:0] memory [0:255];  // 256 words
 
     reg [31:0] inp_packet_buf [0:255];
     reg [31:0] out_packet_buf [0:255];
     
-    // Для отслеживания
     integer error_count = 0;
     integer test_count = 0;
     integer i, j;
     
-    // Инстанс тестируемого модуля
     debug_mem_copier dut (
         .clk                (clk),
         .arstn              (arstn),
@@ -69,7 +67,6 @@ module debug_mem_copier_tb;
         .data_ack           (data_ack)
     );
     
-    // Генерация тактового сигнала
     initial begin
         clk = 0;
         forever #(CLK_PERIOD/2) clk = ~clk;
@@ -87,11 +84,11 @@ module debug_mem_copier_tb;
         end
     end
     
-    // Модель памяти - обработка запросов
+    // Memory model: request handling
     always @(posedge clk) begin
         if (data_req) begin
             if (data_wr_en) begin
-                // Запись в память
+                // write
 
                 memory[data_addr[9:2]] <= memory[data_addr[9:2]] & ~{{8{data_wr_mask[3]}},{8{data_wr_mask[2]}},{8{data_wr_mask[1]}},{8{data_wr_mask[0]}}} |
                     data_write_data & {{8{data_wr_mask[3]}},{8{data_wr_mask[2]}},{8{data_wr_mask[1]}},{8{data_wr_mask[0]}}};
@@ -99,7 +96,7 @@ module debug_mem_copier_tb;
                 data_ack <= 1'b1;
                 data_data <= 32'b0;
             end else begin
-                // Чтение из памяти
+                // read
                 data_data <= memory[data_addr[9:2]];
                 $display("  MEM READ[0x%0h] => 0x%0h", data_addr, memory[data_addr[9:2]]);
                 data_ack <= 1'b1;
@@ -110,26 +107,26 @@ module debug_mem_copier_tb;
         end
     end
     
-    // Задача для инициализации памяти тестовыми данными
+    // Fill memory with test data
     task init_memory();
         for (i = 0; i < 256; i = i + 1) begin
             memory[i] = 32'h00000000;
         end
     endtask
     
-    // Задача для заполнения памяти паттерном
+    // Fill memory with a pattern
     task fill_memory_pattern(input [31:0] base_addr, input int count);
         for (i = 0; i < count; i = i + 1) begin
             memory[base_addr[9:2] + i] = 32'h01010101 * i;
         end
     endtask
     
-    // Задача для отправки байта во входной пакет
+    // Feed one byte of the input packet
     task set_inp_byte(input [7:0] addr, input [7:0] data);
         inp_packet_buf[addr] = data;
     endtask
     
-    // Задача для отправки пакета на запись в память
+    // Send a write packet
     task send_write_packet(
         input [31:0] address,
         input [7:0]  data_len,
@@ -142,20 +139,20 @@ module debug_mem_copier_tb;
                      test_count, address, data_len);
             
             copy_write = 1'b1;
-            inp_packet_len = 8'h04 + data_len;  // 4 байта адреса + данные
+            inp_packet_len = 8'h04 + data_len;  // 4 address bytes + data
             
-            // Отправляем адрес (4 байта, big-endian)
+            // address, big-endian
             set_inp_byte(8'h00, address[31:24]);
             set_inp_byte(8'h01, address[23:16]);
             set_inp_byte(8'h02, address[15:8]);
             set_inp_byte(8'h03, address[7:0]);
             
-            // Отправляем данные
+            // data
             for (i = 0; i < data_len; i = i + 1) begin
                 set_inp_byte(8'h04 + i, data[i]);
             end
 
-            // Запускаем копирование
+            // start copy
             @(posedge clk);
             #1;
             copy_req = 1'b1;
@@ -164,7 +161,7 @@ module debug_mem_copier_tb;
             copy_req = 1'b0;
             
             
-            // Ждем завершения
+            // wait for completion
             @(posedge clk);
             while (!copy_ready) @(posedge clk);
             #1;
@@ -173,7 +170,7 @@ module debug_mem_copier_tb;
         end
     endtask
     
-    // Задача для отправки пакета на чтение из памяти
+    // Send a read packet
     task send_read_packet(
         input [31:0] address,
         input [7:0]  data_len
@@ -187,18 +184,18 @@ module debug_mem_copier_tb;
                      test_count, address, data_len);
             
             copy_write = 1'b0;
-            inp_packet_len = 8'h05;  // 4 байта адреса + длина данных
+            inp_packet_len = 8'h05;  // 4 address bytes + length
             
-            // Отправляем адрес (4 байта)
+            // address
             set_inp_byte(8'h00, address[31:24]);
             set_inp_byte(8'h01, address[23:16]);
             set_inp_byte(8'h02, address[15:8]);
             set_inp_byte(8'h03, address[7:0]);
             
-            // Отправляем длину данных
+            // length
             set_inp_byte(8'h04, data_len);
 
-            // Запускаем копирование
+            // start copy
             @(posedge clk);
             #1;
             copy_req = 1'b1;
@@ -206,12 +203,12 @@ module debug_mem_copier_tb;
             #1;
             copy_req = 1'b0;
             
-            // Ждем завершения
+            // wait for completion
             @(posedge clk);
             while (!copy_ready) @(posedge clk);
             #1;
 
-                        // Проверяем выходные данные
+                        // check output data
             $display("  Checking read data:");
             ok = 1'b1;
             
@@ -233,7 +230,7 @@ module debug_mem_copier_tb;
         end
     endtask
     
-    // Тест 1: Запись одного байта
+    // Test 1: write one byte
     task test_write_one_byte;
         reg [7:0] data[];
         data = new[1];
@@ -241,7 +238,7 @@ module debug_mem_copier_tb;
         
         send_write_packet(32'h0010, 8'h01, data);
         
-        // Проверка
+        // check
         if (memory[32'h0010 >> 2] !== 32'h000000AA) begin
             $display("  ERROR: Memory[0x1000] expected 0xAA, got 0x%0h", 
                      memory[32'h1000 >> 2]);
@@ -251,7 +248,7 @@ module debug_mem_copier_tb;
         end
     endtask
     
-    // Тест 2: Запись четырех байт
+    // Test 2: write four bytes
     task test_write_four_bytes;
         reg [7:0] data[];
         data = new[4];
@@ -262,7 +259,7 @@ module debug_mem_copier_tb;
         
         send_write_packet(32'h0020, 8'h04, data);
         
-        // Проверка
+        // check
         if (memory[32'h0020 >> 2] !== 32'h44332211) begin
             $display("  ERROR: Memory[0x0020] expected 0x44332211, got 0x%0h", 
                      memory[32'h0020 >> 2]);
@@ -272,7 +269,7 @@ module debug_mem_copier_tb;
         end
     endtask
     
-    // Тест 3: Запись 251 байт (максимум)
+    // Test 3: write 251 bytes (maximum)
     task test_write_max;
         reg [7:0] data[];
         integer i;
@@ -284,7 +281,7 @@ module debug_mem_copier_tb;
         
         send_write_packet(32'h0000, 8'hFF - 8'h04, data);
         
-        // Проверка нескольких байт
+        // check some bytes
         for (i = 0; i < 10; i = i + 1) begin
             if ((memory[(32'h0000 + i) >> 2] >> (8*(i & 3)) & 8'hFF) !== i) begin
                 $display("  ERROR: Memory[0x%0h] expected 0x%0h but got 0x%0h", 
@@ -295,28 +292,28 @@ module debug_mem_copier_tb;
         $display("  Max write completed");
     endtask
 
-    // Тест 3: Чтение 255 байт (максимум)
+    // Test 3: read 255 bytes (maximum)
     task test_read_max;
         send_read_packet(32'h0000, 8'hFF);
     endtask
     
-    // Тест 4: Чтение одного байта
+    // Test 4: read one byte
     task test_read_one_byte;
-        // Подготовка данных в памяти
+        // prepare memory
         memory[32'h0040 >> 2] = 32'h000000BB;
         
         send_read_packet(32'h0040, 8'h01);
     endtask
     
-    // Тест 5: Чтение четырех байт
+    // Test 5: read four bytes
     task test_read_four_bytes;
-        // Подготовка данных в памяти
+        // prepare memory
         memory[32'h0044 >> 2] = 32'hDDCCBBAA;
         
         send_read_packet(32'h0044, 8'h04);
     endtask
     
-    // Тест 6: Чтение после записи
+    // Test 6: read after write
     task test_write_then_read;
         reg [7:0] write_data[];
         write_data = new[4];
@@ -325,14 +322,14 @@ module debug_mem_copier_tb;
         write_data[2] = 8'h33;
         write_data[3] = 8'h44;
         
-        // Сначала запись
+        // write first
         send_write_packet(32'h0067, 8'h04, write_data);
         
-        // Потом чтение
+        // then read
         send_read_packet(32'h0067, 8'h04);
     endtask
     
-    // Тест 7: Пустой пакет (только адрес)
+    // Test 7: empty packet (address only)
     task test_empty_packet;
         reg [7:0] no_data[];
         no_data = new[0];
@@ -340,9 +337,9 @@ module debug_mem_copier_tb;
         test_count = test_count + 1;
         $display("\n[TEST %0d] Empty packet (address only)", test_count);
         
-        // Для записи
+        // write
         copy_write = 1'b1;
-        inp_packet_len = 8'h04;  // только адрес
+        inp_packet_len = 8'h04;  // address only
         
         set_inp_byte(8'h00, 8'h00);
         set_inp_byte(8'h01, 8'h00);
@@ -364,7 +361,7 @@ module debug_mem_copier_tb;
         $display("  Empty packet OK");
     endtask
     
-    // Тест 8: Последовательные операции
+    // Test 8: back-to-back operations
     task test_sequence;
         reg [7:0] data1[];
         reg [7:0] data2[];
@@ -379,31 +376,31 @@ module debug_mem_copier_tb;
         
         $display("\n[TEST] Sequence of operations");
         
-        // Запись 1
+        // write 1
         send_write_packet(32'h0070, 8'h02, data1);
-        // Запись 2
+        // write 2
         send_write_packet(32'h0074, 8'h03, data2);
-        // Чтение 1
+        // read 1
         send_read_packet(32'h0070, 8'h02);
-        // Чтение 2
+        // read 2
         send_read_packet(32'h0074, 8'h03);
     endtask
     
-    // Мониторинг таймаута
+    // Timeout
     initial begin
         #TIMEOUT;
         $display("\nERROR: Simulation timeout!");
         $finish;
     end
     
-    // Главный тестовый процесс
+    // Main test process
     initial begin
-        // Инициализация
+        // Init
         $display("\n=== debug_mem_copier Testbench ===");
         $dumpfile("debug_mem_copier_tb.vcd");
         $dumpvars(0, debug_mem_copier_tb);
         
-        // Начальные значения
+        // Initial values
         arstn = 1'b0;
         copy_req = 1'b0;
         copy_write = 1'b0;
@@ -416,7 +413,7 @@ module debug_mem_copier_tb;
         error_count = 0;
         test_count = 0;
         
-        // Сброс
+        // Reset
         repeat (5) @(posedge clk);
         #1;
         arstn = 1'b1;
@@ -425,7 +422,7 @@ module debug_mem_copier_tb;
         
         $display("\nReset complete, starting tests...\n");
         
-        // Запуск тестов
+        // Run tests
         test_write_one_byte();
         #100;
         
@@ -453,7 +450,7 @@ module debug_mem_copier_tb;
         test_sequence();
         #500;
         
-        // Итоги
+        // Summary
         #1000;
         
         $display("\n=== Test Summary ===");

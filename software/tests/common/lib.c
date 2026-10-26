@@ -1,4 +1,4 @@
-// Минимальная библиотека для тестов (без newlib).
+// Minimal runtime for tests (no newlib).
 #include "test.h"
 
 void test_putc(char c) {

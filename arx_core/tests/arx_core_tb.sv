@@ -9,10 +9,10 @@ module arx_core_tb;
   parameter XLEN = 32;
   parameter INSN_WIDTH = 32;
   parameter CLK_PERIOD = 10;  // ns
-  parameter TIMEOUT_CYCLES = 200000;  // переопределяется +TIMEOUT_CYCLES=<n>
+  parameter TIMEOUT_CYCLES = 200000;  // +TIMEOUT_CYCLES=<n>
   parameter TRACE_TIMEOUT = 10000;
 
-  // Регистры тестового окружения (см. software/tests/common/test_env.h)
+  // See software/tests/common/test_env.h
   localparam logic [31:0] TEST_CTRL = 32'h4000_00F0;
   localparam logic [31:0] TEST_CONSOLE = 32'h4000_00F4;
 
@@ -50,8 +50,7 @@ module arx_core_tb;
 
   // -----------
 
-  // TEST MONITOR: запись программы в TEST_CTRL завершает симуляцию,
-  // запись в TEST_CONSOLE печатает символ.
+  // TEST MONITOR: TEST_CTRL write ends the simulation, TEST_CONSOLE prints a char
 
   logic periph_wr;
   assign periph_wr = xb_slv_req[2].valid && xb_slv_req[2].ready && xb_slv_req[2].we;

@@ -1,5 +1,5 @@
-// Пропускает запросы mem_req_if только при en_i (ответы проходят всегда).
-// Используется для паузы ядра переключателем на плате.
+// Passes requests only while en_i is set (responses always pass).
+// Used to pause the core with a board switch.
 module mem_if_gate (
     input logic en_i,
 
