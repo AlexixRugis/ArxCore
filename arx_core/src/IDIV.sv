@@ -52,7 +52,8 @@ module IDIV
   always_comb begin
     case (opcode_in)
       IMDU_DIV: begin
-        sign_res = arg_1_in[XLEN-1] ^ arg_2_in[XLEN-1];
+        // x / 0 = -1 независимо от знака x: частное уже 0xffffffff
+        sign_res = (arg_1_in[XLEN-1] ^ arg_2_in[XLEN-1]) & (|arg_2_in);
       end
       IMDU_REM: begin
         sign_res = arg_1_in[XLEN-1];
