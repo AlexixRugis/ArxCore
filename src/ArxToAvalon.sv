@@ -32,29 +32,27 @@ module ArxToAvalon (
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
-        ack_ff <= 1'b0;
-    end
-    else begin
-        if (clk_en) begin
-            ack_ff <= avalon_ack;
-        end
+      ack_ff <= 1'b0;
+    end else begin
+      if (clk_en) begin
+        ack_ff <= avalon_ack;
+      end
     end
   end
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
-        read_data_ff <= 'b0;
-    end
-    else begin
-        if (clk_en) begin
-            if (avalon_ack && avalon_read) begin
-                read_data_ff <= avalon_read_data;
-            end
+      read_data_ff <= 'b0;
+    end else begin
+      if (clk_en) begin
+        if (avalon_ack && avalon_read) begin
+          read_data_ff <= avalon_read_data;
         end
+      end
     end
   end
 
-  assign ack = ack_ff;
+  assign ack  = ack_ff;
   assign data = read_data_ff;
 
 endmodule

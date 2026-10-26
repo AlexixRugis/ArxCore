@@ -26,9 +26,9 @@ module MemStage (
 
     output logic busy_o
 );
-
   // STAGE REGISTERS
 
+  logic    stall;
   logic    valid_ff;
 
   ex2mem_t data_ff;
@@ -37,18 +37,37 @@ module MemStage (
     if (~arstn) begin
       valid_ff <= 1'b0;
     end else begin
-      if (valid_in & ready_in) begin
-        valid_ff <= 1'b1;
-        data_ff  <= data_in;
-      end else if (valid_out & ready_out) begin
-        valid_ff <= 1'b0;
+      if (ready_in) begin
+        valid_ff <= valid_in;
       end
+    end
+  end
+
+  always_ff @(posedge clk) begin
+    if (valid_in && ready_in) begin
+      data_ff <= data_in;
     end
   end
 
   // -----------
 
   // MEM CONTROL
+
+  logic [ADDR_WIDTH-1:0] decoded_addr;
+  logic decoded_we;
+  logic [XLEN_BYTEW-1:0] decoded_be;
+  logic [XLEN-1:0] decoded_wdata;
+
+  mem_op_req_decoder i_mem_op_decoder (
+      .addr_i(data_ff.alu_res),
+      .op_i(data_ff.mem_op_type),
+      .wdata_i(data_ff.rs2),
+
+      .addr_o(decoded_addr),
+      .we_o(decoded_we),
+      .be_o(decoded_be),
+      .wdata_o(decoded_wdata)
+  );
 
   logic mem_req_vld_ff;
   logic mem_req_vld_next;
@@ -69,9 +88,11 @@ module MemStage (
 
   always_comb begin
     mem_req.valid = mem_req_vld_ff;
-    mem_req.addr = data_ff.alu_res;
-    mem_req.op = data_ff.mem_op_type;
-    mem_req.write_data = data_ff.rs2;
+    mem_req.id = '0;
+    mem_req.addr = decoded_addr;
+    mem_req.we = decoded_we;
+    mem_req.be = decoded_be;
+    mem_req.wdata = decoded_wdata;
   end
 
   // -----------
@@ -79,16 +100,18 @@ module MemStage (
   // OUT ASSIGNMENTS
 
   always_comb begin
-    data_out.wb_type = data_ff.wb_type;
-    data_out.mem_op = data_ff.mem_op;
-    data_out.alu_res = data_ff.alu_res;
-    data_out.rd = data_ff.rd;
-    data_out.pc = data_ff.pc;
+    stall = mem_req_vld_next;
+    valid_out = valid_ff && !stall;
+    ready_in = ~valid_ff | (!stall & ready_out);
   end
 
   always_comb begin
-    valid_out = valid_ff && !mem_req_vld_next;
-    ready_in  = ~valid_ff | (valid_out & ready_out);
+    data_out.wb_type = data_ff.wb_type;
+    data_out.mem_op = data_ff.mem_op;
+    data_out.mem_op_type = data_ff.mem_op_type;
+    data_out.alu_res = data_ff.alu_res;
+    data_out.rd = data_ff.rd;
+    data_out.pc = data_ff.pc;
   end
 
   assign busy_o = valid_ff;

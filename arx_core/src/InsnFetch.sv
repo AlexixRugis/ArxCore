@@ -60,6 +60,10 @@ module InsnFetch (
   logic ready_st2;
   logic stall_st2;
 
+  logic fifo_resp_valid;
+  logic fifo_resp_ready;
+  logic [XLEN-1:0] fifo_resp_rdata;
+
   // REDIR
 
   always_ff @(posedge clk or negedge arstn) begin
@@ -91,8 +95,7 @@ module InsnFetch (
 
   assign pc_st1_next = redir_i ? redir_pc_i :
                        redir_pending_ff ? redir_pc_ff : (pc_st1_ff + pc_incr_ff);
-  assign epoch_st1_next = redir_i ? epoch_i :
-                          redir_pending_ff ? redir_epoch_ff : epoch_st1_ff;
+  assign epoch_st1_next = redir_i ? epoch_i : redir_pending_ff ? redir_epoch_ff : epoch_st1_ff;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -140,12 +143,33 @@ module InsnFetch (
 
   assign mem_req.valid = mem_req_vld_ff;
   assign mem_req.addr = pc_st1_ff;
-  assign mem_req.op = LOAD_WORD;
-  assign mem_req.write_data = '0;
+  assign mem_req.id = '0;  // TODO: future
+  assign mem_req.we = 1'b0;
+  assign mem_req.be = '1;
+  assign mem_req.wdata = '0;
 
   // IF2
 
-  assign stall_st2 = ~mem_resp.valid;
+  fifo #(
+      .DATA_W(XLEN),
+      .DEPTH (4),
+      .BYPASS_EN(1)
+  ) i_fifo (
+      // Clocks and Resets
+      .clk(clk),
+      .rst_n(arstn),
+      // Up link
+      .up_valid_i(mem_resp.valid),
+      .up_ready_o(mem_resp.ready),
+      .up_data_i(mem_resp.rdata),
+      // Down Link
+      .down_valid_o(fifo_resp_valid),
+      .down_ready_i(fifo_resp_ready),
+      .down_data_o(fifo_resp_rdata)
+      // ---
+  );
+
+  assign stall_st2 = ~fifo_resp_valid;
   assign ready_st2 = ~valid_st2_ff | (~stall_st2 & ready_out);
   assign valid_st2 = valid_st2_ff & ~stall_st2;
 
@@ -169,9 +193,9 @@ module InsnFetch (
   assign valid_out = valid_st2;
   assign data_out.epoch = epoch_st2_ff;
   assign data_out.pc = pc_st2_ff;
-  assign data_out.insn = mem_resp.data;
+  assign data_out.insn = fifo_resp_rdata;
 
-  assign mem_resp.ready = valid_st2_ff && ready_out;
+  assign fifo_resp_ready = valid_st2_ff && ready_out;
 
   assign if1_pc_dbg_o = pc_st1_ff;
   assign if1_busy_o = valid_st1_ff;

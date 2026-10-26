@@ -31,7 +31,7 @@ module WriteBackStage (
 
   // STAGE DATA TRANSFER
 
-  assign ready_up_o = valid_ff && data_ff.mem_op ? mem_resp.valid : 1'b1;
+  assign ready_up_o = !valid_ff || !data_ff.mem_op || mem_resp.valid;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -53,19 +53,22 @@ module WriteBackStage (
 
   // OUT ASSIGNMENTS
 
+  logic [XLEN-1:0] decoded_rdata;
+
+  mem_op_resp_decoder i_mem_op_decoder (
+      .op_i(data_ff.mem_op_type),
+      .addr_i(data_ff.alu_res),
+      .rdata_i(mem_resp.rdata),
+      .rdata_o(decoded_rdata)
+  );
+
   assign mem_resp.ready = valid_ff && data_ff.mem_op;
   assign pc_o           = data_ff.pc;
 
   always_comb begin
-    if (valid_ff) begin
-      reg_wb_o.we   = (data_ff.wb_type != WB_NONE) && (!data_ff.mem_op || mem_resp.valid);
-      reg_wb_o.rd   = data_ff.rd;
-      reg_wb_o.data = (data_ff.wb_type == WB_MEM_RES) ? mem_resp.data : data_ff.alu_res;
-    end else begin
-      reg_wb_o.we   = 1'b0;
-      reg_wb_o.rd   = '0;
-      reg_wb_o.data = '0;
-    end
+    reg_wb_o.we   = valid_ff && (data_ff.wb_type != WB_NONE) && (!data_ff.mem_op || mem_resp.valid);
+    reg_wb_o.rd   = data_ff.rd;
+    reg_wb_o.data = (data_ff.wb_type == WB_MEM_RES) ? decoded_rdata : data_ff.alu_res;
   end
 
   assign busy_o = valid_ff;

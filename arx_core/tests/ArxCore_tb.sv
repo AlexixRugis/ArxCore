@@ -71,78 +71,62 @@ module ArxCore_tb;
   logic [31:0] rom_addr;
   logic [31:0] rom_val;
 
-  logic        rom_port_req;
-  logic        rom_port_ack;
-  logic [31:0] rom_port_addr;
-  logic [31:0] rom_port_data;
-
   logic [31:0] ram_addr;
   logic [31:0] ram_val;
   logic [31:0] ram_write_data;
   logic        ram_we;
   logic [ 3:0] ram_mask;
 
-  logic [31:0] ram_port_addr;
-  logic [31:0] ram_port_data;
-  logic [31:0] ram_port_write_data;
-  logic        ram_port_we;
-  logic [ 3:0] ram_port_mask;
-  logic        ram_port_req;
-  logic        ram_port_ack;
+  mem_req_if xb_mst_req[2] ();
+  mem_resp_if xb_mst_resp[2] ();
+  mem_req_if xb_slv_req[3] ();
+  mem_resp_if xb_slv_resp[3] ();
 
-  logic [31:0] periph_addr;
-  logic [31:0] periph_val;
-  logic [31:0] periph_write_data;
-  logic        periph_we;
-  logic [ 3:0] periph_mask;
-
-  Peripherals periph (
+  crossbar #(
+      .M(2),
+      .N(3),
+      .MAX_OUT(4),
+      .ADDR_WIDTH(32),
+      .XLEN(32),
+      .ID_WIDTH(4),
+      .BASES({32'h4000_0000, 32'h2000_0000, 32'h0000_0000}),
+      .MASKS({32'hf000_0000, 32'hf000_0000, 32'hf000_0000})
+  ) i_crossbar (
       .clk(clk),
-      .clk_en(clk_en),
-      .arstn(arstn),
-      .address(periph_addr),
-      .data(periph_write_data),
-      .write_en(periph_we),
-      .write_mask(periph_mask),
-      .q(periph_val),
-      .out_1(out_1)
+      .rst_n(arstn),
+      .mst_req(xb_mst_req),
+      .mst_resp(xb_mst_resp),
+      .slv_req(xb_slv_req),
+      .slv_resp(xb_slv_resp)
   );
 
-  MemoryInterconnect intrc (
+  simple_dev_port i_rom_port (
       .clk(clk),
       .arstn(arstn),
-      .clk_en(clk_en),
+      .req(xb_slv_req[0]),
+      .resp(xb_slv_resp[0]),
+      .dev_addr_o(rom_addr),
+      .dev_rdata_i(rom_val)
+  );
 
-      .master1_addr(ram_port_addr),
-      .master1_write_data(ram_port_write_data),
-      .master1_wr_en(ram_port_we),
-      .master1_wr_mask(ram_port_mask),
-      .master1_req(ram_port_req),
-      .master1_data(ram_port_data),
-      .master1_ack(ram_port_ack),
+  simple_dev_port i_ram_port (
+      .clk(clk),
+      .arstn(arstn),
+      .req(xb_slv_req[1]),
+      .resp(xb_slv_resp[1]),
+      .dev_addr_o(ram_addr),
+      .dev_wdata_o(ram_write_data),
+      .dev_we_o(ram_we),
+      .dev_be_o(ram_mask),
+      .dev_rdata_i(ram_val)
+  );
 
-      .master2_addr(rom_port_addr),
-      .master2_write_data('0),
-      .master2_wr_en('0),
-      .master2_wr_mask('0),
-      .master2_req(rom_port_req),
-      .master2_data(rom_port_data),
-      .master2_ack(rom_port_ack),
-
-      .rom_addr(rom_addr),
-      .rom_data(rom_val),
-
-      .ram_addr(ram_addr),
-      .ram_write_data(ram_write_data),
-      .ram_wr_en(ram_we),
-      .ram_wr_mask(ram_mask),
-      .ram_data(ram_val),
-
-      .periph_addr(periph_addr),
-      .periph_write_data(periph_write_data),
-      .periph_wr_en(periph_we),
-      .periph_wr_mask(periph_mask),
-      .periph_data(periph_val)
+  peripherals periph (
+      .clk  (clk),
+      .arstn(arstn),
+      .req  (xb_slv_req[2]),
+      .resp (xb_slv_resp[2]),
+      .out_1(out_1)
   );
 
   logic [31:0] dbg_x0;
@@ -175,42 +159,34 @@ module ArxCore_tb;
   logic        dbg_vld_wb;
 
 
-  logic [31:0] mem_debug_addr;
-  logic [31:0] mem_debug_write_data;
-  logic        mem_debug_wr_enable;
-  logic [ 3:0] mem_debug_wr_mask;
-  logic        mem_debug_req;
-  logic [31:0] mem_debug_data;
-  logic        mem_debug_ack;
+  // logic [31:0] mem_debug_addr;
+  // logic [31:0] mem_debug_write_data;
+  // logic        mem_debug_wr_enable;
+  // logic [ 3:0] mem_debug_wr_mask;
+  // logic        mem_debug_req;
+  // logic [31:0] mem_debug_data;
+  // logic        mem_debug_ack;
 
   ArxCore p (
       .clk  (clk),
       .arstn(arstn),
 
-      .rom_addr(rom_port_addr),
-      .rom_req (rom_port_req),
-      .rom_data(rom_port_data),
-      .rom_ack (rom_port_ack),
-
-      .ram_addr(ram_port_addr),
-      .ram_write_data(ram_port_write_data),
-      .ram_we(ram_port_we),
-      .ram_we_mask(ram_port_mask),
-      .ram_req(ram_port_req),
-      .ram_data(ram_port_data),
-      .ram_ack(ram_port_ack),
+      .rom_req (xb_mst_req[0]),
+      .rom_resp(xb_mst_resp[0]),
+      .ram_req (xb_mst_req[1]),
+      .ram_resp(xb_mst_resp[1]),
 
       .halt_req(halt_req),
       .resume_req(resume_req),
       .halted(halted),
 
-      .mem_debug_addr(mem_debug_addr),
-      .mem_debug_write_data(mem_debug_write_data),
-      .mem_debug_wr_enable(mem_debug_wr_enable),
-      .mem_debug_wr_mask(mem_debug_wr_mask),
-      .mem_debug_req(mem_debug_req),
-      .mem_debug_data(mem_debug_data),
-      .mem_debug_ack(mem_debug_ack),
+      // .mem_debug_addr(mem_debug_addr),
+      // .mem_debug_write_data(mem_debug_write_data),
+      // .mem_debug_wr_enable(mem_debug_wr_enable),
+      // .mem_debug_wr_mask(mem_debug_wr_mask),
+      // .mem_debug_req(mem_debug_req),
+      // .mem_debug_data(mem_debug_data),
+      // .mem_debug_ack(mem_debug_ack),
 
       .dbg_x0(dbg_x0),
       .dbg_x1(dbg_x1),
@@ -245,10 +221,10 @@ module ArxCore_tb;
   // -----------
 
   initial begin
-    halt_req <= 1'b0;
+    halt_req   <= 1'b0;
     resume_req <= 1'b1;
 
-    mem_debug_req <= 1'b0;
+    //mem_debug_req <= 1'b0;
   end
 
   // ROM emul
@@ -277,6 +253,9 @@ module ArxCore_tb;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
+      for (int i = 0; i <= 262143; i = i + 1) begin
+        memory[i] <= '0;
+      end
     end else begin
       ram_val <= memory[ram_addr[19:2]];
       if (ram_we) begin

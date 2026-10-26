@@ -121,7 +121,6 @@ def convert(rows, stages, disasm=None):
             ev(cycle, f"I\t{ins['id']}\t{ins['id']}\t0")
             # --- Метки ---
             mnem = disasm.get(pc, "???")
-            print(mnem)
             ev(cycle, f"L\t{ins['id']}\t0\tPC={pc:#x} {mnem}")
             ev(cycle, f"L\t{ins['id']}\t1\tfetched at cycle {cycle}")
             # ---------------

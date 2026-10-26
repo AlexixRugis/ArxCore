@@ -15,9 +15,15 @@ vlog -hazards -lint -sv -work work -suppress 13314 \
 ../src/include/PipelineTypes.sv \
 ../src/mem_req_if.sv \
 ../src/mem_resp_if.sv \
+../src/mem_op_req_decoder.sv \
+../src/mem_op_resp_decoder.sv \
 ../src/MemReqJoiner.sv \
+../src/fifo.sv \
+../../src/crossbar/mem_map_pkg.sv \
+../../src/crossbar/crossbar.sv \
 ../../src/Timer.sv \
-../../src/Peripherals.sv \
+../../src/simple_dev_port.sv \
+../../src/peripherals.sv \
 ../../src/RomPort.sv \
 ../../src/RamPort.sv \
 ../../src/RamArbiter2to1.sv \

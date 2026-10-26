@@ -1,6 +1,5 @@
 module Timer (
     input logic clk,
-    input logic clk_en,
     input logic arstn,
 
     output logic [31:0] value
@@ -16,9 +15,7 @@ module Timer (
     if (~arstn) begin
       cnt_50_ff <= '0;
     end else begin
-      if (clk_en) begin
-        cnt_50_ff <= cnt_50_overflow ? 6'd0 : cnt_50_ff + 1'b1;
-      end
+      cnt_50_ff <= cnt_50_overflow ? 6'd0 : cnt_50_ff + 1'b1;
     end
   end
 
@@ -26,7 +23,7 @@ module Timer (
     if (~arstn) begin
       cnt_ff <= '0;
     end else begin
-      if (clk_en && cnt_50_overflow) begin
+      if (cnt_50_overflow) begin
         cnt_ff <= cnt_ff + 1'b1;
       end
     end

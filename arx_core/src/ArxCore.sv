@@ -6,34 +6,26 @@ import BranchTypes::*;
 import InstrTypes::*;
 
 module ArxCore (
-    input clk,
-    input arstn,
+    input logic clk,
+    input logic arstn,
 
-    output logic [31:0] rom_addr,
-    output logic        rom_req,
-    input  logic [31:0] rom_data,
-    input  logic        rom_ack,
+    mem_req_if.master rom_req,
+    mem_resp_if.slave rom_resp,
 
-    output logic [31:0] ram_addr,
-    output logic [31:0] ram_write_data,
-    output logic        ram_we,
-    output logic [ 3:0] ram_we_mask,
-    output logic        ram_req,
-    input  logic [31:0] ram_data,
-    input  logic        ram_ack,
+    mem_req_if.master ram_req,
+    mem_resp_if.slave ram_resp,
 
     input  logic halt_req,
     input  logic resume_req,
     output logic halted,
 
-    input  logic [31:0] mem_debug_addr,
-    input  logic [31:0] mem_debug_write_data,
-    input  logic        mem_debug_wr_enable,
-    input  logic [ 3:0] mem_debug_wr_mask,
-    input  logic        mem_debug_req,
-    output logic [31:0] mem_debug_data,
-    output logic        mem_debug_ack,
-
+    // input  logic [31:0] mem_debug_addr,
+    // input  logic [31:0] mem_debug_write_data,
+    // input  logic        mem_debug_wr_enable,
+    // input  logic [ 3:0] mem_debug_wr_mask,
+    // input  logic        mem_debug_req,
+    // output logic [31:0] mem_debug_data,
+    // output logic        mem_debug_ack,
 
     output logic [31:0] dbg_x0,
     output logic [31:0] dbg_x1,
@@ -107,34 +99,6 @@ module ArxCore (
 
   // FETCH STAGE
 
-  mem_req_if #(
-      .ADDR_WIDTH(ADDR_WIDTH),
-      .XLEN(XLEN)
-  ) i_prog_mem_req ();
-
-  mem_resp_if #(.XLEN(XLEN)) i_prog_mem_resp ();
-
-  MemReqSplitter #(
-      .XLEN(XLEN),
-      .ADDR_WIDTH(ADDR_WIDTH)
-  ) i_prog_mem_queue (
-      .clk  (clk),
-      .rst_n(arstn),
-
-      .req (i_prog_mem_req),
-      .resp(i_prog_mem_resp),
-
-      .lsu_req_o(rom_req),
-      .lsu_ack_i(rom_ack),
-      .lsu_addr_o(rom_addr),
-      //.lsu_mem_op_type_o(),
-      //.lsu_write_data_o(),
-      .lsu_read_data_i(rom_data)
-  );
-
-  logic   [31:0] fs_pc_in;
-  logic          fs_pc_we_in;
-
   if2id_t        if2id_data;
   assign dbg_pc_fs2 = if2id_data.pc;
 
@@ -145,8 +109,8 @@ module ArxCore (
       .fetch_en_i(fetch_en_ff),
 
       // MEMORY INTERFACE
-      .mem_req (i_prog_mem_req),
-      .mem_resp(i_prog_mem_resp),
+      .mem_req (rom_req),
+      .mem_resp(rom_resp),
       // -----------------
 
       // PC SETTING
@@ -246,72 +210,6 @@ module ArxCore (
       .busy_o(ex_busy)
   );
 
-  // MEMORY QUEUE
-
-  logic                          lsu_req_in;
-  logic                          lsu_ack_out;
-  logic     [ADDR_WIDTH - 1 : 0] lsu_addr_in;
-  ls_type_e                      lsu_mem_op_type_in;
-  logic     [      XLEN - 1 : 0] lsu_write_data_in;
-  logic     [      XLEN - 1 : 0] lsu_read_data_out;
-
-  logic                          mem_mem_req_out;
-  logic                          mem_mem_ack_in;
-
-  logic     [    ADDR_WIDTH-1:0] mem_mem_addr_out;
-  logic     [          XLEN-1:0] mem_mem_write_data_out;
-  logic                          mem_mem_write_en_out;
-  logic     [               3:0] mem_mem_write_mask_out;
-  logic     [          XLEN-1:0] mem_mem_data_in;
-
-  LoadStoreUnit #(
-      .XLEN(XLEN),
-      .ADDR_WIDTH(ADDR_WIDTH)
-  ) load_store_unit_i (
-      .clk  (clk),
-      .arstn(arstn),
-
-      .cpu_req_in(lsu_req_in),
-      .cpu_ack_out(lsu_ack_out),
-      .cpu_addr_in(lsu_addr_in),
-      .cpu_mem_op_type_in(lsu_mem_op_type_in),
-      .cpu_write_data_in(lsu_write_data_in),
-      .cpu_read_data_out(lsu_read_data_out),
-
-      .mem_req_out(mem_mem_req_out),
-      .mem_ack_in(mem_mem_ack_in),
-      .mem_addr_out(mem_mem_addr_out),
-      .mem_write_data_out(mem_mem_write_data_out),
-      .mem_write_en_out(mem_mem_write_en_out),
-      .mem_write_mask_out(mem_mem_write_mask_out),
-      .mem_data_in(mem_mem_data_in)
-  );
-
-  mem_req_if #(
-      .ADDR_WIDTH(ADDR_WIDTH),
-      .XLEN(XLEN)
-  ) i_data_mem_req ();
-
-  mem_resp_if #(.XLEN(XLEN)) i_data_mem_resp ();
-
-  MemReqSplitter #(
-      .XLEN(XLEN),
-      .ADDR_WIDTH(ADDR_WIDTH)
-  ) mem_queue_i (
-      .clk  (clk),
-      .rst_n(arstn),
-
-      .req (i_data_mem_req),
-      .resp(i_data_mem_resp),
-
-      .lsu_req_o(lsu_req_in),
-      .lsu_ack_i(lsu_ack_out),
-      .lsu_addr_o(lsu_addr_in),
-      .lsu_mem_op_type_o(lsu_mem_op_type_in),
-      .lsu_write_data_o(lsu_write_data_in),
-      .lsu_read_data_i(lsu_read_data_out)
-  );
-
   // MEMORY STAGE
 
   mem2wb_t mem2wb_data;
@@ -331,7 +229,7 @@ module ArxCore (
 
       .data_out(mem2wb_data),
 
-      .mem_req(i_data_mem_req),
+      .mem_req(ram_req),
 
       .busy_o(mem_busy)
   );
@@ -352,7 +250,7 @@ module ArxCore (
 
       .reg_wb_o(reg_wb),
 
-      .mem_resp(i_data_mem_resp),
+      .mem_resp(ram_resp),
 
       .pc_o(wb_pc_out),
 
@@ -376,34 +274,42 @@ module ArxCore (
 
   // MEM connectivity
 
-  always_comb begin
-    if (~fetch_en_ff && ~all_busy) begin
-      ram_addr = mem_debug_addr;
-      ram_write_data = mem_debug_write_data;
-      ram_we = mem_debug_wr_enable;
-      ram_we_mask = mem_debug_wr_mask;
-      ram_req = mem_debug_req;
-      mem_debug_data = ram_data;
-      mem_debug_ack = ram_ack;
+//   always_comb begin
+//     if (~fetch_en_ff && ~all_busy) begin
+//     //   ram_addr = mem_debug_addr;
+//     //   ram_write_data = mem_debug_write_data;
+//     //   ram_we = mem_debug_wr_enable;
+//     //   ram_we_mask = mem_debug_wr_mask;
+//     //   ram_req = mem_debug_req;
+//     //   mem_debug_data = ram_data;
+//     //   mem_debug_ack = ram_ack;
 
-      mem_mem_data_in = '0;
-      mem_mem_ack_in = 1'b0;
-    end else begin
-      ram_addr = mem_mem_addr_out;
-      ram_write_data = mem_mem_write_data_out;
-      ram_we = mem_mem_write_en_out;
-      ram_we_mask = mem_mem_write_mask_out;
-      ram_req = mem_mem_req_out;
-      mem_mem_data_in = ram_data;
-      mem_mem_ack_in = ram_ack;
+//       ram_addr = '0;
+//       ram_write_data = '0;
+//       ram_we = '0;
+//       ram_we_mask = '0;
+//       ram_req = '0;
+//       mem_debug_data = '0;
+//       mem_debug_ack = '0;
 
-      mem_debug_data = '0;
-      mem_debug_ack = 1'b0;
-    end
-  end
+//       mem_mem_data_in = '0;
+//       mem_mem_ack_in = 1'b0;
+//     end else begin
+//       ram_addr = mem_mem_addr_out;
+//       ram_write_data = mem_mem_write_data_out;
+//       ram_we = mem_mem_write_en_out;
+//       ram_we_mask = mem_mem_write_mask_out;
+//       ram_req = mem_mem_req_out;
+//       mem_mem_data_in = ram_data;
+//       mem_mem_ack_in = ram_ack;
 
-  assign dbg_vld_fs1  = if1_busy;
-  assign dbg_vld_fs2  = if2_busy;
+//       mem_debug_data = '0;
+//       mem_debug_ack = 1'b0;
+//     end
+//   end
+
+  assign dbg_vld_fs1 = if1_busy;
+  assign dbg_vld_fs2 = if2_busy;
   assign dbg_vld_id  = id_busy;
   assign dbg_vld_ex  = ex_busy;
   assign dbg_vld_mem = mem_busy;

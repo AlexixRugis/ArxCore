@@ -52,6 +52,7 @@ package PipelineTypes;
   typedef struct packed {
     wb_type_e wb_type;
     logic mem_op;
+    ls_type_e mem_op_type;
 
     logic [XLEN-1:0] alu_res;
 
