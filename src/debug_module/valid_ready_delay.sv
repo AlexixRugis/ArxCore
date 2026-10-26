@@ -16,7 +16,7 @@ module valid_ready_delay #(
       assign slave_valid  = master_valid;
       assign master_ready = slave_ready;
     end else begin : gen_delay
-      localparam COUNTER_WIDTH = $clog2(NUM_TICKS + 1);
+      localparam int unsigned COUNTER_WIDTH = $clog2(NUM_TICKS + 1);
       logic [COUNTER_WIDTH-1:0] counter;
       logic                     pass_en;
 

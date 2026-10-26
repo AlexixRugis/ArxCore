@@ -9,7 +9,7 @@ flowchart LR
         MEM["mem_stage / writeback_stage"]
     end
 
-    DBG["debug_module"]
+    DBG["debug_uart<br/>uart IP + debug_module"]
     HOST(["ПК: tools/uart_debug.py"]) <-->|"UART 115200 8E2"| DBG
 
     IF -->|"mem_req / mem_resp"| G0["mem_if_gate (sw[3])"]
@@ -19,8 +19,8 @@ flowchart LR
     G1 --> XB
     DBG --> XB
 
-    XB --> ROM["ROM 256 КБ<br/>0x0000_0000<br/>altsyncram, порт B"]
-    XB --> RAM["RAM 128 КБ<br/>0x2000_0000<br/>altsyncram"]
+    XB --> ROM["rom_slave<br/>ROM 256 КБ, 0x0000_0000<br/>altsyncram, порт B"]
+    XB --> RAM["ram_slave<br/>RAM 128 КБ, 0x2000_0000<br/>altsyncram"]
     XB --> PER["peripherals<br/>0x4000_0000<br/>out_1, таймер"]
     XB --> AV["mem_if_to_avalon<br/>0x6000_0000"]
     AV --> JTAG["jtag_uart (Platform Designer)<br/>JTAG-UART, PIO"]
@@ -51,6 +51,11 @@ flowchart LR
 
 ### Карта памяти
 
+Адреса, номера slave'ов кроссбара и смещения регистров периферии заданы в
+`src/bus/mem_map_pkg.sv`; их используют `top`, `peripherals` и тестбенчи.
+Копии на стороне ПО: `software/arx_hal/linker.ld`, `syscalls.c`,
+`software/tests/common/test_env.h`, `tools/refsim.py`.
+
 | Адрес | Устройство | Примечание |
 |---|---|---|
 | `0x0000_0000` | ROM 256 КБ | код и `.rodata`; запись — только отладчиком (`WRITE_PROG`) |
@@ -77,8 +82,10 @@ flowchart LR
 | `0x06` | RESET | мягкий сброс ядра |
 | `0x07` | GET_STATE | ответ: бит 0 — ядро остановлено |
 
-Команды `*_PROG` и `*_DATA` выполняются одинаково — побайтовыми запросами
-в кроссбар от master'а отладчика (`req_ack_to_mem_if`).
+Команды `*_PROG` и `*_DATA` выполняются одинаково: один `debug_mem_copier`
+побайтово обращается в кроссбар от master'а отладчика (`req_ack_to_mem_if`).
+`debug_uart` объединяет IP `uart`, задержку передачи (`valid_ready_delay`) и
+`debug_module`.
 
 Линия UART: 8 бит данных, even parity, **2 стоп-бита**. Приёмник
 `altera_up_rs232` перезапускается только после полного кадра, поэтому с одним
@@ -99,8 +106,12 @@ flowchart LR
     WB -.->|"запись rd"| ID
 ```
 
-- Пересылок данных нет: Decode держит счётчик незавершённых записей на
-  регистр (scoreboard) и стоит, пока у `rs1`/`rs2` он не ноль.
+- Пересылок данных нет: `scoreboard` в Decode держит счётчик незавершённых
+  записей на регистр, и Decode стоит, пока он не ноль у тех `rs1`/`rs2`,
+  которые инструкция действительно читает (`ctrl_decoder` выставляет
+  `rs1_used`/`rs2_used`; у LUI/AUIPC/JAL источников нет, у I-типа только
+  `rs1`). Запись в `x0` декодируется как отсутствие записи и в scoreboard
+  не учитывается.
 - Ветвления и переходы вычисляются в EX. При переходе `redir_epoch_unit`
   увеличивает эпоху: Fetch начинает с нового PC, Decode отбрасывает
   инструкции старой эпохи. От перехода в EX до новой инструкции в EX
@@ -139,6 +150,20 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | EX | MDU не готов | — |
 | MEM | запрос в память не принят | — |
 | WB | нет ответа памяти | — |
+
+### Модули ядра
+
+| Каталог | Модули |
+|---|---|
+| `stages/` | `fetch_stage`, `decode_stage`, `exec_stage`, `mem_stage`, `writeback_stage` |
+| `units/` (ID) | `insn_decoder` (поля инструкции), `ctrl_decoder` (управляющие сигналы `insn_ctrl_t`), `reg_file`, `scoreboard` |
+| `units/` (EX) | `operand_mux`, `ialu`, `imdu` (`imul`, `idiv`), `branch_unit` (решение о переходе и адрес) |
+| `units/` (MEM/WB) | `mem_op_req_decoder`, `mem_op_resp_decoder` |
+| `units/` (ядро) | `redir_epoch_unit`, `halt_ctrl` |
+| `common/` | `pipe_stage_ctrl`, `mem_req_hold` (запрос держится до `ready`), `fifo`, `mem_req_if`, `mem_resp_if` |
+
+Отладочные выходы `arx_core`: `dbg_x[18]` (регистры x0–x17) и `dbg_pipe`
+(`dbg_pipe_t`: PC и valid каждой стадии).
 
 Порты стадий: `up_valid_i / up_ready_o / up_data_i` (от предыдущей) и
 `down_valid_o / down_ready_i / down_data_o` (к следующей). Структуры данных

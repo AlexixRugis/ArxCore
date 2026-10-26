@@ -72,6 +72,7 @@ module packet_parser (
           next_state = S_WAIT_CMD;
         end
       end
+      default: ;
     endcase
 
     if (cur_state != S_WAIT_READY & input_valid & input_error) begin

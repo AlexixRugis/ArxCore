@@ -82,13 +82,13 @@ module fifo #(
   end
 
   generate
-    if (BYPASS_EN) begin : bypass_en
+    if (BYPASS_EN) begin : g_bypass
       assign up_ready_o = (cnt_ff < CNT_MAX) || (FULL_PASS_EN && down_ready_i);
       assign down_valid_o = (|cnt_ff) || up_valid_i;
       assign down_data_o = (|cnt_ff) ? mem[rd_ptr_ff] : up_data_i;
 
       assign bypass = (~|cnt_ff) && down_valid_o && down_ready_i;
-    end else begin : bypass_dis
+    end else begin : g_no_bypass
       assign bypass = 1'b0;
       assign up_ready_o = cnt_ff < CNT_MAX;
       assign down_data_o = mem[rd_ptr_ff];

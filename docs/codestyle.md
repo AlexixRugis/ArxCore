@@ -22,10 +22,7 @@
   verible-verilog-lint --rules_config_search $(find arx_core/src src -name "*.sv")
   ```
 
-  Известные отступления: `case` без `default` в `debug_mem_copier` и
-  `packet_parser`; метки generate без `g_` в `fifo`; параметры без типа в
-  `valid_ready_delay`; две строки длиннее 100 символов в `decode_stage` и
-  `exec_stage`.
+  Сейчас RTL проходит lint без замечаний.
 
 ## Файлы и модули
 
@@ -39,8 +36,9 @@
   `src/files.f`. Оба списка используют скрипты тестов (`vlog -F`); в
   `DE1_SOC_golden_top.qsf` файлы перечисляются в том же порядке.
 - Раскладка: в ядре `common/` (общие блоки и интерфейсы), `units/`
-  (функциональные блоки), `stages/` (стадии); в SoC `bus/`, `periph/`,
-  `debug_module/`.
+  (функциональные блоки), `stages/` (стадии); в SoC `bus/`, `mem/`,
+  `periph/`, `debug_module/`.
+- Адреса и смещения — константами из `mem_map_pkg`, а не числами в коде.
 
 ## Имена
 

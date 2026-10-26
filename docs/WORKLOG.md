@@ -200,3 +200,29 @@ WB → scoreboard Decode. Сквозной тест SoC проходит.
 - Комментарии в коде, docstring'и и сообщения скриптов — на английском,
   без пересказа кода. `software/sample_apps` не трогались.
 - `codestyle.md` обновлён: snake_case для всех имён, комментарии на английском.
+
+## Раскладка по папкам и выделение модулей
+
+- Ядро: `arx_core/src/{include,common,units,stages}`; SoC:
+  `src/{bus,mem,periph,debug_module}`, список исходников SoC — `src/files.f`
+  (тесты подключают оба списка через `vlog -F`, `.qsf` перечисляет те же
+  файлы). Тесты ядра — `tests/core`, юнит-тесты — `tests/units`;
+  `Report.pdf` → `docs/`. Файлы Quartus и IP остались в корне.
+- Ядро: из `decode_stage` выделены `scoreboard` и `ctrl_decoder`
+  (`insn_ctrl_t`, опкоды — константы `OPC_*` в `instr_pkg`); из `exec_stage`
+  — `operand_mux` и `branch_unit`; общий для IF и MEM `mem_req_hold`;
+  `halt_ctrl`. Отладочные порты ядра — `dbg_x[18]` и `dbg_pipe_t`. Такты
+  регрессии не изменились.
+- Ложные зависимости: scoreboard проверяет только реально читаемые `rs`
+  (`rs1_used`/`rs2_used`), запись в `x0` не отслеживается. Такты: branch
+  623 → 577, alu_rr 1218 → 1138, jump 361 → 337, hazard 5890 → 5817,
+  c_algo 22972 → 22953, c_memops 7827 → 7809.
+- SoC: `debug_module` — один `debug_mem_copier` на `*_PROG` и `*_DATA`
+  (адреса абсолютные), заголовок ответа формируется в одном месте;
+  `debug_uart` (uart IP + задержка + debug_module), `rom_slave`, `ram_slave`,
+  `hex_display`; адреса, номера slave'ов и смещения периферии — в
+  `mem_map_pkg`.
+- Lint Verible чистый (default в `case`, метки generate в `fifo`, типы
+  параметров в `valid_ready_delay`).
+- Не тронуты: `stp1.stp` (SignalTap, ссылается на старую иерархию),
+  `avalon_mm_master_hw.tcl`, расположение проекта Quartus и IP.

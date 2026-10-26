@@ -153,6 +153,7 @@ module debug_mem_copier (
           end
         end
       end
+      default: ;
     endcase
   end
 
@@ -171,6 +172,7 @@ module debug_mem_copier (
       S_ADDR_2: start_addr[15:8] <= inp_packet_data;
       S_ADDR_3: start_addr[7:0] <= inp_packet_data;
       S_LEN: read_len <= inp_packet_data;
+      default: ;
     endcase
   end
 

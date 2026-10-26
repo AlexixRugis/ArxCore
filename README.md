@@ -23,14 +23,15 @@
 ```
 arx_core/src/        ядро RISC-V
   include/           пакеты (конфигурация, типы конвейера, коды операций)
-  common/            FIFO, контроллер стадии, интерфейсы шины mem_req_if/mem_resp_if
-  units/             ALU, MDU, регистровый файл, декодеры
+  common/            FIFO, контроллер стадии, mem_req_hold, интерфейсы mem_req_if/mem_resp_if
+  units/             ALU, MDU, регистровый файл, декодеры, scoreboard, branch_unit
   stages/            стадии конвейера IF, ID, EX, MEM, WB
   files.f            список исходников ядра в порядке компиляции
 src/                 SoC: top.sv и files.f (список исходников SoC)
-  bus/               кроссбар, карта памяти, порты устройств, мосты
-  periph/            периферия: таймер, регистр вывода, семисегментный индикатор
-  debug_module/      отладчик по UART: парсер пакетов, копировщик памяти, сброс
+  bus/               кроссбар, карта памяти (mem_map_pkg), порты устройств, мосты
+  mem/               ROM и RAM на портах кроссбара
+  periph/            периферия: таймер, регистр вывода, hex_display
+  debug_module/      отладчик по UART (debug_uart): парсер пакетов, копировщик памяти, сброс
 tests/core/          тестбенч ядра (arx_core_tb) и регрессия
 tests/units/         юнит-тесты ialu, imdu, fifo
 tests/debug_module/  юнит-тесты отладочного модуля
