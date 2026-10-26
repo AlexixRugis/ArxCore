@@ -1,11 +1,11 @@
-import arx_core_config_pkg::*;
-import PipelineTypes::*;
-import IALUTypes::*;
-import LoadStoreTypes::*;
-import BranchTypes::*;
-import InstrTypes::*;
-
-module InsnDecodeStage (
+module InsnDecodeStage
+  import arx_core_config_pkg::*;
+  import PipelineTypes::*;
+  import IALUTypes::*;
+  import LoadStoreTypes::*;
+  import BranchTypes::*;
+  import InstrTypes::*;
+(
     input logic clk,
     input logic arstn,
 
@@ -15,17 +15,15 @@ module InsnDecodeStage (
     // -----------
 
     // FROM FETCH STAGE
-    input  logic valid_i,
-    output logic ready_i,
-
-    input if2id_t data_i,
+    input  logic   up_valid_i,
+    output logic   up_ready_o,
+    input  if2id_t up_data_i,
     // -----------
 
     // TO EXEC STAGE
-    output logic valid_o,
-    input  logic ready_o,
-
-    output id2ex_t data_o,
+    output logic   down_valid_o,
+    input  logic   down_ready_i,
+    output id2ex_t down_data_o,
     // -----------
 
     // FROM WRITE BACK
@@ -37,13 +35,15 @@ module InsnDecodeStage (
     output logic busy_o
 );
 
-  // STAGE REGISTERS
+  // STAGE REGISTER
 
-  logic                            valid_ff;
-  logic                            valid_next;
+  logic                            load;
+  logic                            fire;
+  logic                            valid;
 
   logic          [EPOCH_WIDTH-1:0] epoch_ff;
   logic          [EPOCH_WIDTH-1:0] epoch_next;
+  logic                            epoch_match;
 
   if2id_t                          data_ff;
 
@@ -75,27 +75,9 @@ module InsnDecodeStage (
 
   assign need_stall = (|(reg_use_cnt_ff[instr_fields.rs_1])) || (|(reg_use_cnt_ff[instr_fields.rs_2]));
 
-  assign valid_next = valid_i && (epoch_next == data_i.epoch);
-
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      valid_ff <= 1'b0;
-    end else begin
-      if (ready_i && valid_next) begin
-        valid_ff <= 1'b1;
-      end else if (redir_i || valid_o && ready_o) begin
-        valid_ff <= 1'b0;
-      end
-    end
-  end
-
-  always_ff @(posedge clk) begin
-    if (ready_i && valid_next) begin
-      data_ff <= data_i;
-    end
-  end
-
-  assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
+  // инструкции с устаревшей эпохой (после редиректа) отбрасываются на входе
+  assign epoch_next  = redir_i ? redir_epoch_i : epoch_ff;
+  assign epoch_match = up_data_i.epoch == epoch_next;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -105,9 +87,28 @@ module InsnDecodeStage (
     end
   end
 
-  always_comb begin
-    ready_i = !valid_ff || (~need_stall && ready_o);
-    valid_o = ~redir_i && valid_ff && !need_stall;
+  pipe_stage_ctrl i_ctrl (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .up_valid_i(up_valid_i & epoch_match),
+      .up_ready_o(up_ready_o),
+
+      .down_valid_o(down_valid_o),
+      .down_ready_i(down_ready_i),
+
+      .stall_i(need_stall),
+      .flush_i(redir_i),
+
+      .load_o (load),
+      .fire_o (fire),
+      .valid_o(valid)
+  );
+
+  always_ff @(posedge clk) begin
+    if (load) begin
+      data_ff <= up_data_i;
+    end
   end
 
   // -----------
@@ -130,9 +131,9 @@ module InsnDecodeStage (
       .arstn(arstn),
 
       .rs_1 (instr_fields.rs_1),
-      .out_1(data_o.rs1),
+      .out_1(down_data_o.rs1),
       .rs_2 (instr_fields.rs_2),
-      .out_2(data_o.rs2),
+      .out_2(down_data_o.rs2),
 
       .rd(reg_wb_i.rd),
       .write_en(reg_wb_i.we),
@@ -141,7 +142,7 @@ module InsnDecodeStage (
       .dbg_x(dbg_x_o)
   );
 
-  assign reg_write_sync = valid_o & ready_o & (data_o.wb_type != WB_NONE);
+  assign reg_write_sync = fire & (down_data_o.wb_type != WB_NONE);
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -149,13 +150,13 @@ module InsnDecodeStage (
         reg_use_cnt_ff[i] <= '0;
       end
     end else begin
-      if (reg_wb_i.rd != data_o.rd | ~reg_wb_i.we | ~reg_write_sync) begin
+      if (reg_wb_i.rd != down_data_o.rd | ~reg_wb_i.we | ~reg_write_sync) begin
         if (reg_wb_i.we) begin
           reg_use_cnt_ff[reg_wb_i.rd] <= reg_use_cnt_ff[reg_wb_i.rd] - 1'b1;
         end
 
         if (reg_write_sync) begin
-          reg_use_cnt_ff[data_o.rd] <= reg_use_cnt_ff[data_o.rd] + 1'b1;
+          reg_use_cnt_ff[down_data_o.rd] <= reg_use_cnt_ff[down_data_o.rd] + 1'b1;
         end
       end
     end
@@ -165,23 +166,23 @@ module InsnDecodeStage (
 
   // OUT ASSIGNMENTS
 
-  assign data_o.imm = imm;
-  assign data_o.rd = instr_fields.rd;
-  assign data_o.pc = data_ff.pc;
-  assign data_o.epoch = data_ff.epoch;
-  assign data_o.wb_type = wb_type;
-  assign data_o.mem_op = mem_op;
-  assign data_o.mem_op_type = mem_op_type;
-  assign data_o.pc_jump_en = pc_jump_en;
-  assign data_o.pc_addr_type = m_pc_addr_type;
-  assign data_o.alu_op = alu_op;
-  assign data_o.arg_src_1 = arg_src_1;
-  assign data_o.arg_src_2 = arg_src_2;
-  assign data_o.mdu_op = mdu_op;
-  assign data_o.alu_en = alu_en;
-  assign data_o.mdu_en = mdu_en;
+  assign down_data_o.imm = imm;
+  assign down_data_o.rd = instr_fields.rd;
+  assign down_data_o.pc = data_ff.pc;
+  assign down_data_o.epoch = data_ff.epoch;
+  assign down_data_o.wb_type = wb_type;
+  assign down_data_o.mem_op = mem_op;
+  assign down_data_o.mem_op_type = mem_op_type;
+  assign down_data_o.pc_jump_en = pc_jump_en;
+  assign down_data_o.pc_addr_type = m_pc_addr_type;
+  assign down_data_o.alu_op = alu_op;
+  assign down_data_o.arg_src_1 = arg_src_1;
+  assign down_data_o.arg_src_2 = arg_src_2;
+  assign down_data_o.mdu_op = mdu_op;
+  assign down_data_o.alu_en = alu_en;
+  assign down_data_o.mdu_en = mdu_en;
 
-  assign busy_o = valid_ff;
+  assign busy_o = valid;
 
   // -----------
 

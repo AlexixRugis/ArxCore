@@ -148,15 +148,13 @@ module ArxCore (
       .redir_i(redirect_resp),
       .redir_epoch_i(redirect_epoch_resp),
 
-      .valid_i(if2id_valid),
-      .ready_i(if2id_ready),
+      .up_valid_i(if2id_valid),
+      .up_ready_o(if2id_ready),
+      .up_data_i (if2id_data),
 
-      .data_i(if2id_data),
-
-      .valid_o(id2ex_valid),
-      .ready_o(id2ex_ready),
-
-      .data_o(id2ex_data),
+      .down_valid_o(id2ex_valid),
+      .down_ready_i(id2ex_ready),
+      .down_data_o (id2ex_data),
 
       .reg_wb_i(reg_wb),
 
