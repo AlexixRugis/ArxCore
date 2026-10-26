@@ -151,7 +151,12 @@ module InsnFetch
   fifo #(
       .DATA_W(XLEN),
       .DEPTH (4),
-      .BYPASS_EN(1)
+      .BYPASS_EN(1),
+      // ready ответа памяти не должен зависеть от готовности конвейера:
+      // иначе через кроссбар и порт памяти замыкается комбинационный цикл
+      // (resp.ready -> slave req.ready -> MemStage stall -> ... -> resp.ready).
+      // В полёте не больше 2 запросов, FIFO на 4 места не переполняется.
+      .FULL_PASS_EN(0)
   ) i_fifo (
       // Clocks and Resets
       .clk(clk),

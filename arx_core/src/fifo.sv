@@ -1,7 +1,11 @@
 module fifo #(
     parameter unsigned DATA_W = 32,
     parameter unsigned DEPTH = 2,
-    parameter bit BYPASS_EN = 1
+    parameter bit BYPASS_EN = 1,
+    // 1: в полном состоянии up_ready_o = down_ready_i (приём одновременно
+    //    с выдачей), ready зависит от выхода комбинационно;
+    // 0: up_ready_o зависит только от заполненности (рвёт цепочки ready).
+    parameter bit FULL_PASS_EN = 1
 ) (
     // Clocks and Resets
     input  logic              clk,
@@ -80,7 +84,7 @@ module fifo #(
 
   generate
     if (BYPASS_EN) begin : bypass_en
-      assign up_ready_o = (cnt_ff < CNT_MAX) || down_ready_i;
+      assign up_ready_o = (cnt_ff < CNT_MAX) || (FULL_PASS_EN && down_ready_i);
       assign down_valid_o = (|cnt_ff) || up_valid_i;
       assign down_data_o = (|cnt_ff) ? mem[rd_ptr_ff] : up_data_i;
 
