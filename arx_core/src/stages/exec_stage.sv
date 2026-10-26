@@ -1,5 +1,5 @@
 module exec_stage
-  import arx_core_config_pkg::*, pipeline_pkg::*, ialu_pkg::*, branch_pkg::*;
+  import arx_core_config_pkg::*, pipeline_pkg::*;
 (
     input logic clk,
     input logic arstn,
@@ -63,21 +63,16 @@ module exec_stage
   logic [XLEN-1:0] arg_1;
   logic [XLEN-1:0] arg_2;
 
-  always_comb begin
-    unique case (data_ff.arg_src_1)
-      OP_SRC_RS1:  arg_1 = data_ff.rs1;
-      OP_SRC_ZERO: arg_1 = '0;
-      OP_SRC_PC:   arg_1 = data_ff.pc;
-      default:     arg_1 = data_ff.rs1;
-    endcase
-
-    unique case (data_ff.arg_src_2)
-      OP_SRC_RS2:  arg_2 = data_ff.rs2;
-      OP_SRC_FOUR: arg_2 = XLEN'(4);
-      OP_SRC_IMM:  arg_2 = data_ff.imm;
-      default:     arg_2 = data_ff.rs2;
-    endcase
-  end
+  operand_mux i_operand_mux (
+      .src_1_i(data_ff.arg_src_1),
+      .src_2_i(data_ff.arg_src_2),
+      .rs1_i  (data_ff.rs1),
+      .rs2_i  (data_ff.rs2),
+      .pc_i   (data_ff.pc),
+      .imm_i  (data_ff.imm),
+      .arg_1_o(arg_1),
+      .arg_2_o(arg_2)
+  );
 
   // -----------
 
@@ -154,11 +149,22 @@ module exec_stage
     down_data_o.mem_op_type = data_ff.mem_op_type;
   end
 
-  // JALR clears bit 0 of the target
-  logic [XLEN-1:0] redir_target;
-  assign redir_target = (data_ff.pc_addr_type == BRANCH_REG_IMM ? data_ff.rs1 : data_ff.pc) + data_ff.imm;
-  assign redir_pc_o = {redir_target[XLEN-1:1], 1'b0};
-  assign redir_o = fire & (data_ff.alu_en & ialu_branch_en | data_ff.pc_jump_en);
+  // -----------
+
+  // BRANCH UNIT
+
+  branch_unit i_branch_unit (
+      .fire_i     (fire),
+      .cond_en_i  (data_ff.alu_en),
+      .cond_i     (ialu_branch_en),
+      .jump_en_i  (data_ff.pc_jump_en),
+      .addr_type_i(data_ff.pc_addr_type),
+      .pc_i       (data_ff.pc),
+      .rs1_i      (data_ff.rs1),
+      .imm_i      (data_ff.imm),
+      .redir_o    (redir_o),
+      .redir_pc_o (redir_pc_o)
+  );
 
   assign busy_o = valid;
 

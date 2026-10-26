@@ -53,7 +53,7 @@ module fetch_stage
   logic [EPOCH_WIDTH-1:0] epoch_ff;
   logic [EPOCH_WIDTH-1:0] epoch_next;
 
-  logic mem_req_vld_ff;
+  logic mem_req_vld;
   logic mem_req_pending;
 
   // REDIR: keep a redirect that arrives while the stage cannot load a new PC
@@ -116,22 +116,19 @@ module fetch_stage
     end
   end
 
-  // Request is raised the cycle after PC select and held until ready;
-  // the entry moves to decode once the request is accepted
-  assign mem_req_pending = mem_req_vld_ff & ~mem_req.ready;
+  // The entry moves to decode once the request is accepted
+  mem_req_hold i_req_hold (
+      .clk      (clk),
+      .arstn    (arstn),
+      .start_i  (load),
+      .ready_i  (mem_req.ready),
+      .valid_o  (mem_req_vld),
+      .pending_o(mem_req_pending)
+  );
+
   assign stall = mem_req_pending;
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      mem_req_vld_ff <= 1'b0;
-    end else if (load) begin
-      mem_req_vld_ff <= 1'b1;
-    end else begin
-      mem_req_vld_ff <= mem_req_pending;
-    end
-  end
-
-  assign mem_req.valid = mem_req_vld_ff;
+  assign mem_req.valid = mem_req_vld;
   assign mem_req.addr  = pc_ff;
   assign mem_req.id    = '0;
   assign mem_req.we    = 1'b0;

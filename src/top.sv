@@ -78,10 +78,8 @@ module top (
   mem_req_if core_dreq ();
   mem_resp_if core_dresp ();
 
-  logic [31:0] dbg_x1;
-  logic [31:0] dbg_x2;
-  logic [31:0] dbg_x3;
-  logic [31:0] dbg_pc_if;
+  logic                    [31:0] dbg_x    [18];
+  pipeline_pkg::dbg_pipe_t        dbg_pipe;
 
   arx_core i_core (
       .clk  (clk_50_mhz),
@@ -96,35 +94,8 @@ module top (
       .resume_req(resume_req),
       .halted(halted),
 
-      .dbg_x0 (),
-      .dbg_x1 (dbg_x1),
-      .dbg_x2 (dbg_x2),
-      .dbg_x3 (dbg_x3),
-      .dbg_x4 (),
-      .dbg_x5 (),
-      .dbg_x6 (),
-      .dbg_x7 (),
-      .dbg_x8 (),
-      .dbg_x9 (),
-      .dbg_x10(),
-      .dbg_x11(),
-      .dbg_x12(),
-      .dbg_x13(),
-      .dbg_x14(),
-      .dbg_x15(),
-      .dbg_x16(),
-      .dbg_x17(),
-
-      .dbg_pc_if  (dbg_pc_if),
-      .dbg_vld_if (),
-      .dbg_pc_id  (),
-      .dbg_vld_id (),
-      .dbg_pc_ex  (),
-      .dbg_vld_ex (),
-      .dbg_pc_mem (),
-      .dbg_vld_mem(),
-      .dbg_pc_wb  (),
-      .dbg_vld_wb ()
+      .dbg_x   (dbg_x),
+      .dbg_pipe(dbg_pipe)
   );
 
   mem_if_gate i_core_igate (
@@ -348,10 +319,10 @@ module top (
   always_comb begin
     case (sw[2:0])
       3'b000:  digit = out_1;
-      3'b001:  digit = dbg_x1;
-      3'b010:  digit = dbg_x2;
-      3'b011:  digit = dbg_x3;
-      3'b100:  digit = dbg_pc_if;
+      3'b001:  digit = dbg_x[1];
+      3'b010:  digit = dbg_x[2];
+      3'b011:  digit = dbg_x[3];
+      3'b100:  digit = dbg_pipe.pc_if;
       3'b101:  digit = rom_rdata;
       default: digit = 32'hffffffff;
     endcase

@@ -14,38 +14,11 @@ module arx_core
     input  logic resume_req,
     output logic halted,
 
-    output logic [31:0] dbg_x0,
-    output logic [31:0] dbg_x1,
-    output logic [31:0] dbg_x2,
-    output logic [31:0] dbg_x3,
-    output logic [31:0] dbg_x4,
-    output logic [31:0] dbg_x5,
-    output logic [31:0] dbg_x6,
-    output logic [31:0] dbg_x7,
-    output logic [31:0] dbg_x8,
-    output logic [31:0] dbg_x9,
-    output logic [31:0] dbg_x10,
-    output logic [31:0] dbg_x11,
-    output logic [31:0] dbg_x12,
-    output logic [31:0] dbg_x13,
-    output logic [31:0] dbg_x14,
-    output logic [31:0] dbg_x15,
-    output logic [31:0] dbg_x16,
-    output logic [31:0] dbg_x17,
-
-    output logic [31:0] dbg_pc_if,
-    output logic dbg_vld_if,
-    output logic [31:0] dbg_pc_id,
-    output logic dbg_vld_id,
-    output logic [31:0] dbg_pc_ex,
-    output logic dbg_vld_ex,
-    output logic [31:0] dbg_pc_mem,
-    output logic dbg_vld_mem,
-    output logic [31:0] dbg_pc_wb,
-    output logic dbg_vld_wb
+    output logic      [XLEN-1:0] dbg_x   [18],
+    output dbg_pipe_t            dbg_pipe
 );
 
-  logic fetch_en_ff;
+  logic fetch_en;
 
   logic all_busy;
   logic if_busy;
@@ -92,7 +65,7 @@ module arx_core
       .clk  (clk),
       .arstn(arstn),
 
-      .fetch_en_i(fetch_en_ff),
+      .fetch_en_i(fetch_en),
 
       // MEMORY INTERFACE
       .mem_req (rom_req),
@@ -115,19 +88,18 @@ module arx_core
       .insn_o      (if2id_insn),
       // -----------------
 
-      .pc_dbg_o(dbg_pc_if),
+      .pc_dbg_o(dbg_pipe.pc_if),
       .busy_o  (if_busy)
   );
 
   // -----------
 
   id2ex_t id2ex_data;
-  assign dbg_pc_id = id2ex_data.pc;
+  assign dbg_pipe.pc_id = id2ex_data.pc;
 
-  reg_wb_t            reg_wb;
+  reg_wb_t       reg_wb;
 
-  logic    [     2:0] id_dbg_used_regs_out[32];
-  logic    [XLEN-1:0] id_dbg_x            [18];
+  logic    [2:0] id_dbg_used_regs_out[32];
 
   decode_stage i_decode (
       .clk  (clk),
@@ -151,34 +123,15 @@ module arx_core
       .reg_wb_i(reg_wb),
 
       .dbg_used_regs_o(id_dbg_used_regs_out),
-      .dbg_x_o(id_dbg_x),
+      .dbg_x_o(dbg_x),
 
       .busy_o(id_busy)
   );
 
-  assign dbg_x0  = id_dbg_x[0];
-  assign dbg_x1  = id_dbg_x[1];
-  assign dbg_x2  = id_dbg_x[2];
-  assign dbg_x3  = id_dbg_x[3];
-  assign dbg_x4  = id_dbg_x[4];
-  assign dbg_x5  = id_dbg_x[5];
-  assign dbg_x6  = id_dbg_x[6];
-  assign dbg_x7  = id_dbg_x[7];
-  assign dbg_x8  = id_dbg_x[8];
-  assign dbg_x9  = id_dbg_x[9];
-  assign dbg_x10 = id_dbg_x[10];
-  assign dbg_x11 = id_dbg_x[11];
-  assign dbg_x12 = id_dbg_x[12];
-  assign dbg_x13 = id_dbg_x[13];
-  assign dbg_x14 = id_dbg_x[14];
-  assign dbg_x15 = id_dbg_x[15];
-  assign dbg_x16 = id_dbg_x[16];
-  assign dbg_x17 = id_dbg_x[17];
-
   // EXECUTE STAGE
 
   ex2mem_t ex2mem_data;
-  assign dbg_pc_ex = ex2mem_data.pc;
+  assign dbg_pipe.pc_ex = ex2mem_data.pc;
 
   exec_stage i_exec (
       .clk  (clk),
@@ -201,7 +154,7 @@ module arx_core
   // MEMORY STAGE
 
   mem2wb_t mem2wb_data;
-  assign dbg_pc_mem = mem2wb_data.pc;
+  assign dbg_pipe.pc_mem = mem2wb_data.pc;
 
   mem_stage i_mem (
       .clk  (clk),
@@ -222,9 +175,6 @@ module arx_core
 
   // WRITEBACK STAGE
 
-  logic [ADDR_WIDTH-1:0] wb_pc_out;
-  assign dbg_pc_wb = wb_pc_out;
-
   writeback_stage i_writeback (
       .clk  (clk),
       .arstn(arstn),
@@ -237,7 +187,7 @@ module arx_core
 
       .mem_resp(ram_resp),
 
-      .pc_o(wb_pc_out),
+      .pc_o(dbg_pipe.pc_wb),
 
       .busy_o(wb_busy)
   );
@@ -246,22 +196,22 @@ module arx_core
 
   assign all_busy = if_busy | id_busy | ex_busy | mem_busy | wb_busy;
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      fetch_en_ff <= 1'b0;
-      halted      <= 1'b1;
-    end else begin
-      if (halt_req) fetch_en_ff <= 1'b0;
-      else if (resume_req) fetch_en_ff <= 1'b1;
+  halt_ctrl i_halt_ctrl (
+      .clk  (clk),
+      .arstn(arstn),
 
-      halted <= ~all_busy;
-    end
-  end
+      .halt_i  (halt_req),
+      .resume_i(resume_req),
+      .busy_i  (all_busy),
 
-  assign dbg_vld_if  = if_busy;
-  assign dbg_vld_id  = id_busy;
-  assign dbg_vld_ex  = ex_busy;
-  assign dbg_vld_mem = mem_busy;
-  assign dbg_vld_wb  = wb_busy;
+      .fetch_en_o(fetch_en),
+      .halted_o  (halted)
+  );
+
+  assign dbg_pipe.vld_if  = if_busy;
+  assign dbg_pipe.vld_id  = id_busy;
+  assign dbg_pipe.vld_ex  = ex_busy;
+  assign dbg_pipe.vld_mem = mem_busy;
+  assign dbg_pipe.vld_wb  = wb_busy;
 
 endmodule

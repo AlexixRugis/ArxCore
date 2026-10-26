@@ -74,26 +74,22 @@ module mem_stage
       .wdata_o(decoded_wdata)
   );
 
-  // Request is raised the cycle after the instruction is loaded and held until ready
-  logic mem_req_vld_ff;
+  logic mem_req_vld;
   logic mem_req_pending;
 
-  assign mem_req_pending = mem_req_vld_ff & ~mem_req.ready;
-
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      mem_req_vld_ff <= 1'b0;
-    end else if (load) begin
-      mem_req_vld_ff <= up_data_i.mem_op;
-    end else begin
-      mem_req_vld_ff <= mem_req_pending;
-    end
-  end
+  mem_req_hold i_req_hold (
+      .clk      (clk),
+      .arstn    (arstn),
+      .start_i  (load & up_data_i.mem_op),
+      .ready_i  (mem_req.ready),
+      .valid_o  (mem_req_vld),
+      .pending_o(mem_req_pending)
+  );
 
   assign stall = mem_req_pending;
 
   always_comb begin
-    mem_req.valid = mem_req_vld_ff;
+    mem_req.valid = mem_req_vld;
     mem_req.id    = '0;
     mem_req.addr  = decoded_addr;
     mem_req.we    = decoded_we;

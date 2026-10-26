@@ -808,11 +808,17 @@ set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/common/mem_req_if.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/common/mem_resp_if.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/common/fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/common/pipe_stage_ctrl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/common/mem_req_hold.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/redir_epoch_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/mem_op_req_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/mem_op_resp_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/reg_file.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/insn_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/ctrl_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/scoreboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/operand_mux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/branch_unit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/halt_ctrl.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/ialu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/imul.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/units/idiv.sv

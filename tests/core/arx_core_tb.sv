@@ -143,43 +143,8 @@ module arx_core_tb;
       .out_1(out_1)
   );
 
-  logic [31:0] dbg_x0;
-  logic [31:0] dbg_x1;
-  logic [31:0] dbg_x2;
-  logic [31:0] dbg_x3;
-  logic [31:0] dbg_x4;
-  logic [31:0] dbg_x5;
-  logic [31:0] dbg_x6;
-  logic [31:0] dbg_x7;
-  logic [31:0] dbg_x8;
-  logic [31:0] dbg_x9;
-  logic [31:0] dbg_x10;
-  logic [31:0] dbg_x11;
-  logic [31:0] dbg_x12;
-  logic [31:0] dbg_x13;
-  logic [31:0] dbg_x14;
-  logic [31:0] dbg_x15;
-  logic [31:0] dbg_x16;
-  logic [31:0] dbg_x17;
-  logic [31:0] dbg_pc_if;
-  logic        dbg_vld_if;
-  logic [31:0] dbg_pc_id;
-  logic        dbg_vld_id;
-  logic [31:0] dbg_pc_ex;
-  logic        dbg_vld_ex;
-  logic [31:0] dbg_pc_mem;
-  logic        dbg_vld_mem;
-  logic [31:0] dbg_pc_wb;
-  logic        dbg_vld_wb;
-
-
-  // logic [31:0] mem_debug_addr;
-  // logic [31:0] mem_debug_write_data;
-  // logic        mem_debug_wr_enable;
-  // logic [ 3:0] mem_debug_wr_mask;
-  // logic        mem_debug_req;
-  // logic [31:0] mem_debug_data;
-  // logic        mem_debug_ack;
+  logic                    [31:0] dbg_x    [18];
+  pipeline_pkg::dbg_pipe_t        dbg_pipe;
 
   arx_core i_core (
       .clk  (clk),
@@ -194,42 +159,8 @@ module arx_core_tb;
       .resume_req(resume_req),
       .halted(halted),
 
-      // .mem_debug_addr(mem_debug_addr),
-      // .mem_debug_write_data(mem_debug_write_data),
-      // .mem_debug_wr_enable(mem_debug_wr_enable),
-      // .mem_debug_wr_mask(mem_debug_wr_mask),
-      // .mem_debug_req(mem_debug_req),
-      // .mem_debug_data(mem_debug_data),
-      // .mem_debug_ack(mem_debug_ack),
-
-      .dbg_x0(dbg_x0),
-      .dbg_x1(dbg_x1),
-      .dbg_x2(dbg_x2),
-      .dbg_x3(dbg_x3),
-      .dbg_x4(dbg_x4),
-      .dbg_x5(dbg_x5),
-      .dbg_x6(dbg_x6),
-      .dbg_x7(dbg_x7),
-      .dbg_x8(dbg_x8),
-      .dbg_x9(dbg_x9),
-      .dbg_x10(dbg_x10),
-      .dbg_x11(dbg_x11),
-      .dbg_x12(dbg_x12),
-      .dbg_x13(dbg_x13),
-      .dbg_x14(dbg_x14),
-      .dbg_x15(dbg_x15),
-      .dbg_x16(dbg_x16),
-      .dbg_x17(dbg_x17),
-      .dbg_pc_if(dbg_pc_if),
-      .dbg_vld_if(dbg_vld_if),
-      .dbg_pc_id(dbg_pc_id),
-      .dbg_vld_id(dbg_vld_id),
-      .dbg_pc_ex(dbg_pc_ex),
-      .dbg_vld_ex(dbg_vld_ex),
-      .dbg_pc_mem(dbg_pc_mem),
-      .dbg_vld_mem(dbg_vld_mem),
-      .dbg_pc_wb(dbg_pc_wb),
-      .dbg_vld_wb(dbg_vld_wb)
+      .dbg_x   (dbg_x),
+      .dbg_pipe(dbg_pipe)
   );
 
   // -----------
@@ -237,8 +168,6 @@ module arx_core_tb;
   initial begin
     halt_req   <= 1'b0;
     resume_req <= 1'b1;
-
-    //mem_debug_req <= 1'b0;
   end
 
   // ROM emul
@@ -297,9 +226,9 @@ module arx_core_tb;
     cycle = 0;
     while (cycle < TRACE_TIMEOUT) begin
       @(posedge clk);
-      $fdisplay(fd, "%d: %d %d %d %d %d", cycle, dbg_vld_if ? dbg_pc_if : 'x,
-                dbg_vld_id ? dbg_pc_id : 'x, dbg_vld_ex ? dbg_pc_ex : 'x,
-                dbg_vld_mem ? dbg_pc_mem : 'x, dbg_vld_wb ? dbg_pc_wb : 'x);
+      $fdisplay(fd, "%d: %d %d %d %d %d", cycle, dbg_pipe.vld_if ? dbg_pipe.pc_if : 'x,
+                dbg_pipe.vld_id ? dbg_pipe.pc_id : 'x, dbg_pipe.vld_ex ? dbg_pipe.pc_ex : 'x,
+                dbg_pipe.vld_mem ? dbg_pipe.pc_mem : 'x, dbg_pipe.vld_wb ? dbg_pipe.pc_wb : 'x);
       cycle++;
     end
 

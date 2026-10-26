@@ -11,6 +11,26 @@ package pipeline_pkg;
     logic [ADDR_WIDTH-1:0]  pc;
   } if2id_t;
 
+  // Control signals decoded from the instruction
+  typedef struct packed {
+    logic [XLEN-1:0] imm;
+
+    branch_type_e pc_addr_type;
+    logic         pc_jump_en;
+
+    wb_type_e wb_type;
+    logic     mem_op;
+    ls_type_e mem_op_type;
+
+    logic    alu_en;
+    alu_op_e alu_op;
+    logic    mdu_en;
+    mdu_op_e mdu_op;
+
+    alu_src1_e arg_src_1;
+    alu_src2_e arg_src_2;
+  } insn_ctrl_t;
+
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
 
@@ -65,5 +85,19 @@ package pipeline_pkg;
     logic [4:0] rd;
     logic [XLEN-1:0] data;
   } reg_wb_t;
+
+  // Debug view of the pipeline: PC and valid of every stage
+  typedef struct packed {
+    logic [ADDR_WIDTH-1:0] pc_if;
+    logic                  vld_if;
+    logic [ADDR_WIDTH-1:0] pc_id;
+    logic                  vld_id;
+    logic [ADDR_WIDTH-1:0] pc_ex;
+    logic                  vld_ex;
+    logic [ADDR_WIDTH-1:0] pc_mem;
+    logic                  vld_mem;
+    logic [ADDR_WIDTH-1:0] pc_wb;
+    logic                  vld_wb;
+  } dbg_pipe_t;
 
 endpackage

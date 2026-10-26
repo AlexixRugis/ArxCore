@@ -8,11 +8,17 @@ common/mem_req_if.sv
 common/mem_resp_if.sv
 common/fifo.sv
 common/pipe_stage_ctrl.sv
+common/mem_req_hold.sv
 units/redir_epoch_unit.sv
 units/mem_op_req_decoder.sv
 units/mem_op_resp_decoder.sv
 units/reg_file.sv
 units/insn_decoder.sv
+units/ctrl_decoder.sv
+units/scoreboard.sv
+units/operand_mux.sv
+units/branch_unit.sv
+units/halt_ctrl.sv
 units/ialu.sv
 units/imul.sv
 units/idiv.sv
