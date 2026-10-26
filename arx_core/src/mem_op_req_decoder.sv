@@ -1,5 +1,5 @@
 module mem_op_req_decoder
-  import arx_core_config_pkg::*, LoadStoreTypes::*;
+  import arx_core_config_pkg::*, load_store_pkg::*;
 (
     input logic [ADDR_WIDTH-1:0] addr_i,
     input ls_type_e op_i,

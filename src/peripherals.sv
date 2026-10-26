@@ -29,7 +29,7 @@ module peripherals (
       .dev_rdata_i(out_data_ff)
   );
 
-  Timer timer (
+  timer i_timer (
       .clk  (clk),
       .arstn(arstn),
 

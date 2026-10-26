@@ -23,9 +23,9 @@
   ```
 
   Известные отступления в старых модулях: `case` без `default` в
-  `DebugMemoryCopier`, `PacketParser`, `SevenSegmentInd`; `always @*` в
-  `SevenSegmentInd`; метки generate без `g_` в `fifo`; параметры без типа
-  в `ValidReadyDelay`.
+  `debug_mem_copier`, `packet_parser`, `seven_seg_ind`; `always @*` в
+  `seven_seg_ind`; метки generate без `g_` в `fifo`; параметры без типа
+  в `valid_ready_delay`.
 
 ## Файлы и модули
 
@@ -33,9 +33,9 @@
 - Пакеты — в `arx_core/src/include/`: `*_pkg` (конфигурация) и `*Types`
   (типы). Интерфейсы — `*_if`.
 - Имена модулей: новые — `snake_case` (`pipe_stage_ctrl`, `mem_if_to_avalon`);
-  существующие `CamelCase` (`InsnFetch`, `DebugModule`) не переименовываются.
+  существующие `CamelCase` (`fetch_stage`, `debug_module`) не переименовываются.
 - Новый файл ядра добавляется в `arx_core/src/files.f` (порядок компиляции:
-  пакеты → интерфейсы → листовые модули → `ArxCore`), файл SoC — в
+  пакеты → интерфейсы → листовые модули → `arx_core`), файл SoC — в
   `DE1_SOC_golden_top.qsf` и в скрипты тестов, которые его компилируют
   (`arx_core/tests/compile.do`, `tests/soc/run_test.sh`).
 
@@ -76,7 +76,7 @@
   Регистры данных без сброса — `always_ff @(posedge clk)`. Не писать
   `negedge arstn` в списке чувствительности без ветки сброса.
 - `case` — с `default` или с `unique`, если перечислены все значения.
-- Данные между стадиями — `typedef struct packed` из `PipelineTypes`.
+- Данные между стадиями — `typedef struct packed` из `pipeline_pkg`.
 - Комментарии — на русском, по делу: зачем, а не что. Крупные блоки модуля
   разделяются заголовками `// STAGE REGISTER`, `// OUT ASSIGNMENTS` и
   линией `// -----------`.
@@ -88,8 +88,8 @@ Questa и Verilator это принимают, Quartus — нет:
 - импорт пакетов — только в заголовке модуля и **одним** оператором:
 
   ```systemverilog
-  module ExecStage
-    import arx_core_config_pkg::*, PipelineTypes::*;
+  module exec_stage
+    import arx_core_config_pkg::*, pipeline_pkg::*;
   (
   ```
 
@@ -123,6 +123,6 @@ Questa и Verilator это принимают, Quartus — нет:
 ## Коммиты
 
 Короткий заголовок в формате `область: что сделано` (`pipeline: …`, `soc: …`,
-`fix(IDIV): …`, `tests: …`, `docs: …`), в теле — зачем и что проверено.
+`fix(idiv): …`, `tests: …`, `docs: …`), в теле — зачем и что проверено.
 Форматирование — отдельным коммитом (`style: …`). Перед коммитом RTL —
 регрессия (см. [testing.md](testing.md)).

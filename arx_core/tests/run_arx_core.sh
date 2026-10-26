@@ -26,4 +26,4 @@ riscv64-unknown-elf-objcopy -O binary $fw_path ${script_dir}/tmp/firmware.bin
 xxd -p -c4 ${script_dir}/tmp/firmware.bin | sed 's/\(..\)\(..\)\(..\)\(..\)/\4\3\2\1/' > ${script_dir}/tmp/firmware.hex
 
 cd "${script_dir}"
-vsim -c -do "do ArxCore_tb.do +FIRMWARE_PATH=${script_dir}/tmp/firmware.hex ${*:2}"
+vsim -c -do "do arx_core_tb.do +FIRMWARE_PATH=${script_dir}/tmp/firmware.hex ${*:2}"

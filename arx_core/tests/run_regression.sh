@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Регрессия ядра: собирает software/tests, прогоняет каждый тест на эталонной
-# модели ISA (tools/refsim.py) и на RTL (ArxCore_tb в Questa).
+# модели ISA (tools/refsim.py) и на RTL (arx_core_tb в Questa).
 #
 # Использование: run_regression.sh [--no-ref] [--timeout <cycles>] [test ...]
 #   test     - имя теста без .elf (по умолчанию все)
@@ -51,7 +51,7 @@ fi
 echo "== Компиляция RTL"
 cd "${script_dir}"
 vsim -c -do "do compile.do; quit -f" >"${out_dir}/compile.log" 2>&1
-vopt -work work ArxCore_tb -o ArxCore_tb_opt >>"${out_dir}/compile.log" 2>&1
+vopt -work work arx_core_tb -o arx_core_tb_opt >>"${out_dir}/compile.log" 2>&1
 if ! grep -q "Errors: 0" "${out_dir}/compile.log" || grep -q "^\*\* Error" "${out_dir}/compile.log"; then
     grep -E "Error" "${out_dir}/compile.log"
     exit 1
@@ -83,7 +83,7 @@ for name in "${selected[@]}"; do
     xxd -p -c4 "${out_dir}/${name}.bin" \
         | sed 's/\(..\)\(..\)\(..\)\(..\)/\4\3\2\1/' >"${out_dir}/${name}.hex"
 
-    vsim -c -onfinish exit ArxCore_tb_opt \
+    vsim -c -onfinish exit arx_core_tb_opt \
         +FIRMWARE_PATH="${out_dir}/${name}.hex" +TIMEOUT_CYCLES="${timeout_cycles}" +NOTRACE \
         -do "run -all; quit -f" >"${out_dir}/${name}.rtl.log" 2>&1 || true
     rtl=$(verdict "${out_dir}/${name}.rtl.log")

@@ -8,7 +8,7 @@
 - Гарвардская архитектура на физическом уровне (отдельные порты выборки и
   данных ядра), фон Неймана — на логическом: обе шины видят одну карту памяти
   через кроссбар.
-- Загрузка программ, дамп памяти и управление ядром — по UART через DebugModule.
+- Загрузка программ, дамп памяти и управление ядром — по UART через debug_module.
 - 50 МГц на плате (Fmax ~70 МГц).
 
 Документация:
@@ -23,9 +23,9 @@
 ```
 arx_core/src/        ядро: стадии, ALU/MDU, регистровый файл, интерфейсы шины
 arx_core/src/files.f список исходников ядра в порядке компиляции
-arx_core/tests/      тестбенч ядра (ArxCore_tb), регрессия, юнит-тесты IALU/IMDU/fifo
-src/                 SoC: top, кроссбар, порты устройств, периферия, DebugModule
-tests/DebugModule/   юнит-тесты отладочного модуля
+arx_core/tests/      тестбенч ядра (arx_core_tb), регрессия, юнит-тесты ialu/imdu/fifo
+src/                 SoC: top, кроссбар, порты устройств, периферия, debug_module
+tests/debug_module/   юнит-тесты отладочного модуля
 tests/soc/           сквозной тест всей SoC с IP Altera
 software/arx_hal/    стартовый код, syscalls, linker.ld
 software/tests/      короткие самопроверяющиеся тесты для регрессии
@@ -52,7 +52,7 @@ tools/               загрузка на плату, эталонная мод
 ```bash
 arx_core/tests/run_regression.sh            # все тесты software/tests: эталон + RTL
 arx_core/tests/run_regression.sh ldst jump  # выбранные
-tests/DebugModule/run_tests.sh              # юнит-тесты DebugModule
+tests/debug_module/run_tests.sh              # юнит-тесты debug_module
 tests/soc/run_test.sh [elf]                 # вся SoC: загрузка по UART и запуск (~30 с)
 ```
 

@@ -1,7 +1,7 @@
-// SoC ArxCore для DE1-SoC.
+// SoC arx_core для DE1-SoC.
 //
 // Кроссбар 3 x 4:
-//   masters: 0 - выборка инструкций ядра, 1 - данные ядра, 2 - DebugModule (UART)
+//   masters: 0 - выборка инструкций ядра, 1 - данные ядра, 2 - debug_module (UART)
 //   slaves:  0 - ROM       0x0000_0000 (256 КБ, порт B: чтение и запись отладчиком)
 //            1 - RAM       0x2000_0000 (128 КБ)
 //            2 - периферия 0x4000_0000 (out_1, таймер)
@@ -84,7 +84,7 @@ module top (
   logic [31:0] dbg_x3;
   logic [31:0] dbg_pc_if;
 
-  ArxCore p (
+  arx_core i_core (
       .clk  (clk_50_mhz),
       .arstn(core_reset_n),
 
@@ -167,7 +167,7 @@ module top (
   );
 
   // Порт A не используется: у него нет byte-enable для записи отладчиком
-  rom rom (
+  rom i_rom (
       .clock_a(clk_50_mhz),
       .clock_b(clk_50_mhz),
       .address_a('0),
@@ -205,7 +205,7 @@ module top (
       .dev_rdata_i(ram_rdata)
   );
 
-  ram ram (
+  ram i_ram (
       .clock(clk_50_mhz),
       .clken(1'b1),
       .address(ram_addr[16:2]),
@@ -221,7 +221,7 @@ module top (
 
   logic [31:0] out_1;
 
-  peripherals periph (
+  peripherals i_periph (
       .clk  (clk_50_mhz),
       .arstn(arstn),
       .req  (xb_slv_req[2]),
@@ -256,7 +256,7 @@ module top (
       .avalon_read_data(jtag_uart_read_data)
   );
 
-  jtag_uart jtag_uart (
+  jtag_uart i_jtag_uart (
       .clk_clk(clk_50_mhz),
       .reset_reset_n(arstn),
       .bridge_address(jtag_uart_address),
@@ -287,7 +287,7 @@ module top (
   logic       to_uart_ready;
   logic       to_uart_valid;
 
-  uart uart (
+  uart i_uart (
       .clk_clk(clk_50_mhz),
       .reset_reset_n(arstn),
       .rs232_0_from_uart_ready(from_uart_ready),
@@ -305,9 +305,9 @@ module top (
   logic to_uart_ready_delay;
   logic to_uart_valid_delay;
 
-  ValidReadyDelay #(
+  valid_ready_delay #(
       .NUM_TICKS(6000)
-  ) valid_ready_delay_inst (
+  ) i_uart_tx_delay (
       .clk(clk_50_mhz),
       .arstn(arstn),
       .slave_ready(to_uart_ready),
@@ -316,7 +316,7 @@ module top (
       .master_valid(to_uart_valid_delay)
   );
 
-  DebugModule debugModule (
+  debug_module i_debug_module (
       .clk  (clk_50_mhz),
       .arstn(arstn),
 
@@ -358,19 +358,19 @@ module top (
     endcase
   end
 
-  SevenSegmentInd ind_0 (
+  seven_seg_ind ind_0 (
       .digit(digit[3:0]),
       .out  (hex_0)
   );
-  SevenSegmentInd ind_1 (
+  seven_seg_ind ind_1 (
       .digit(digit[7:4]),
       .out  (hex_1)
   );
-  SevenSegmentInd ind_2 (
+  seven_seg_ind ind_2 (
       .digit(digit[11:8]),
       .out  (hex_2)
   );
-  SevenSegmentInd ind_3 (
+  seven_seg_ind ind_3 (
       .digit(digit[15:12]),
       .out  (hex_3)
   );

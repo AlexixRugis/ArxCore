@@ -5,11 +5,11 @@
 ```mermaid
 flowchart LR
     subgraph core["ArxCore (RV32IM)"]
-        IF["InsnFetch"]
-        MEM["MemStage / WriteBackStage"]
+        IF["fetch_stage"]
+        MEM["mem_stage / writeback_stage"]
     end
 
-    DBG["DebugModule"]
+    DBG["debug_module"]
     HOST(["ПК: tools/uart_debug.py"]) <-->|"UART 115200 8E2"| DBG
 
     IF -->|"mem_req / mem_resp"| G0["mem_if_gate (sw[3])"]
@@ -57,13 +57,13 @@ flowchart LR
 | `0x2000_0000` | RAM 128 КБ | `.data`, `.bss`, куча, стек (`software/arx_hal/linker.ld`) |
 | `0x4000_0000` | `out_1` | регистр вывода, на семисегментный индикатор |
 | `0x4000_0004` | таймер | счётчик микросекунд (50 тактов на тик) |
-| `0x4000_00F0` | `TEST_CTRL` | только симуляция: результат теста (`ArxCore_tb`, `top_tb`) |
+| `0x4000_00F0` | `TEST_CTRL` | только симуляция: результат теста (`arx_core_tb`, `top_tb`) |
 | `0x4000_00F4` | `TEST_CONSOLE` | только симуляция: вывод символа |
 | `0x6000_0000` | JTAG-UART data | `altera_avalon_jtag_uart` |
 | `0x6000_0004` | JTAG-UART control | `WSPACE` в битах 31:16 |
 | `0x6000_0010` | PIO | светодиоды `LEDR[7:4]` |
 
-### Отладчик (`src/DebugModule`)
+### Отладчик (`src/debug_module`)
 
 Пакет `[CMD][ID][LEN][DATA…]`, ответ `[STATUS][ID][LEN][DATA…]`.
 Адреса в командах — big-endian, абсолютные.
@@ -90,7 +90,7 @@ flowchart LR
 flowchart LR
     IF["IF<br/>PC, запрос"] -->|"pc, epoch"| ID["ID<br/>ответ памяти, декодер,<br/>regfile, scoreboard"]
     IF -->|"ответы памяти (FIFO)"| ID
-    ID --> EX["EX<br/>IALU, IMDU,<br/>ветвления"]
+    ID --> EX["EX<br/>ialu, imdu,<br/>ветвления"]
     EX --> MEM["MEM<br/>запрос в память"]
     MEM --> WB["WB<br/>ответ памяти,<br/>запись в regfile"]
 
@@ -142,7 +142,7 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 
 Порты стадий: `up_valid_i / up_ready_o / up_data_i` (от предыдущей) и
 `down_valid_o / down_ready_i / down_data_o` (к следующей). Структуры данных
-между стадиями — `arx_core/src/include/PipelineTypes.sv`.
+между стадиями — `arx_core/src/include/pipeline_pkg.sv`.
 
 > `docs/ArxCore.drawio` — исходная диаграмма; страница SoC в ней описывает
 > старую шину (Memory Interconnect, Load Store Unit) и не обновлена.

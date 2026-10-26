@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 // Сквозной тест SoC (src/top.sv) с IP Altera, как run_elf_fpga.sh:
-// по UART-линии через DebugModule останавливаем ядро, загружаем программу
+// по UART-линии через debug_module останавливаем ядро, загружаем программу
 // в ROM, читаем её обратно, проверяем доступ отладчика к RAM и JTAG-UART
 // (через mem_if_to_avalon), сбрасываем и запускаем ядро. Программа сообщает
 // результат записью в TEST_CTRL (см. software/tests/common/test_env.h).
@@ -168,9 +168,9 @@ module top_tb;
     repeat (timeout_cycles) @(posedge clk);
     $display("SOC TEST TIMEOUT");
     $display("  debug: state=%s parser=%s ptr=%0d len=%0d prog_copier=%s ptr=%0d",
-             dut.debugModule.cur_state.name(), dut.debugModule.packet_parser_inst.cur_state.name(),
-             dut.debugModule.packet_parser_inst.data_ptr, dut.debugModule.packet_parser_inst.res_len,
-             dut.debugModule.prog_mem_copier.cur_state.name(), dut.debugModule.prog_mem_copier.data_ptr);
+             dut.i_debug_module.cur_state.name(), dut.i_debug_module.i_packet_parser.cur_state.name(),
+             dut.i_debug_module.i_packet_parser.data_ptr, dut.i_debug_module.i_packet_parser.res_len,
+             dut.i_debug_module.i_prog_mem_copier.cur_state.name(), dut.i_debug_module.i_prog_mem_copier.data_ptr);
     $finish;
   end
 

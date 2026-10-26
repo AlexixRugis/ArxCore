@@ -6,8 +6,8 @@
 |---|---|---|
 | ядро на всех тестах `software/tests` (эталон + RTL) | `arx_core/tests/run_regression.sh` | ~20 с |
 | одна программа на ядре, waveform и трасса | `arx_core/tests/run_arx_core.sh <elf>` | секунды |
-| юнит-тесты IALU, IMDU, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `arx_core/tests` | секунды |
-| DebugModule | `tests/DebugModule/run_tests.sh` | секунды |
+| юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `arx_core/tests` | секунды |
+| debug_module | `tests/debug_module/run_tests.sh` | секунды |
 | вся SoC с IP Altera, загрузка по UART | `tests/soc/run_test.sh [elf]` | ~30 с |
 | сборка под FPGA, тайминг | `quartus_map` / `quartus_fit` / `quartus_sta` | ~3 мин |
 
@@ -41,7 +41,7 @@ arx_core/tests/run_regression.sh --timeout 500000 c_algo   # таймаут в �
 Скрипт:
 
 1. собирает `software/tests` в `software/build_tests`;
-2. компилирует `ArxCore_tb` (`arx_core/tests/compile.do`) и оптимизирует
+2. компилирует `arx_core_tb` (`arx_core/tests/compile.do`) и оптимизирует
    дизайн один раз;
 3. для каждого теста запускает эталон (`tools/refsim.py`) и RTL;
 4. печатает сводку и завершается с кодом 1, если хоть что-то не прошло.
@@ -53,7 +53,7 @@ muldiv         PASS             FAIL(check 57)   959
 c_algo         PASS             TIMEOUT          199999
 ```
 
-- `ref` — эталонная модель ISA, `rtl` — ядро в `ArxCore_tb`. Вердикты:
+- `ref` — эталонная модель ISA, `rtl` — ядро в `arx_core_tb`. Вердикты:
   `PASS`, `FAIL(check N)` (номер упавшей проверки в тесте), `TIMEOUT`,
   `ERROR` (не удалось запустить — смотреть лог).
 - `ref` FAIL — ошибка в самом тесте; `ref` PASS и `rtl` FAIL — ошибка в ядре.
@@ -71,8 +71,8 @@ arx_core/tests/run_arx_core.sh software/build_tests/ldst.elf
 arx_core/tests/run_arx_core.sh software/build_apps/sample_app_main.elf +TIMEOUT_CYCLES=1000000
 ```
 
-Компилирует `ArxCore_tb` и запускает ELF с записью waveform
-(`ArxCore_tb.vcd`, `vsim.wlf`) и трассы конвейера (`trace.log`, первые
+Компилирует `arx_core_tb` и запускает ELF с записью waveform
+(`arx_core_tb.vcd`, `vsim.wlf`) и трассы конвейера (`trace.log`, первые
 10000 тактов) в `arx_core/tests/`. Дополнительные плюсарги передаются в
 симулятор:
 
@@ -101,26 +101,26 @@ tools/.venv/bin/python tools/refsim.py --max-insns 10000000 software/build_tests
 ```
 
 Unicorn (RV32), та же карта памяти и тот же протокол `TEST_CTRL`, что у
-`ArxCore_tb`; таймер возвращает монотонный счётчик. Код выхода: 0 — PASS,
+`arx_core_tb`; таймер возвращает монотонный счётчик. Код выхода: 0 — PASS,
 1 — FAIL, 2 — таймаут или исключение.
 
 ## Юнит-тесты
 
 ```bash
 cd arx_core/tests
-vsim -c -do "do IALU_tb.do; quit -f"   # печатает PASSED/FAILED по каждой проверке
-vsim -c -do "do IMDU_tb.do; quit -f"   # при ошибке печатает "Res mismatch", иначе Errors: 0
+vsim -c -do "do ialu_tb.do; quit -f"   # печатает PASSED/FAILED по каждой проверке
+vsim -c -do "do imdu_tb.do; quit -f"   # при ошибке печатает "Res mismatch", иначе Errors: 0
 vsim -c -do "do fifo_tb.do; quit -f"   # FIFO TEST PASSED
 ```
 
-DebugModule (PacketParser, PacketBuffer, DebugMemoryCopier, DebugModule):
+debug_module (packet_parser, packet_buffer, debug_mem_copier, debug_module):
 
 ```bash
-tests/DebugModule/run_tests.sh                  # все
-tests/DebugModule/run_tests.sh DebugModule_tb   # один
+tests/debug_module/run_tests.sh                  # все
+tests/debug_module/run_tests.sh debug_module_tb   # один
 ```
 
-Логи — `tests/DebugModule/tmp/<tb>.log`.
+Логи — `tests/debug_module/tmp/<tb>.log`.
 
 ## Сквозной тест SoC
 
