@@ -56,7 +56,7 @@ module InsnDecodeStage
 
   if2id_t                          data_ff;
 
-  logic          [            1:0] reg_use_cnt_ff [32];
+  logic          [            1:0] reg_use_cnt_ff  [32];
 
   logic                            need_stall;
   logic                            reg_write_sync;
@@ -90,7 +90,7 @@ module InsnDecodeStage
   // своего ответа и забирает его - соответствие запрос/ответ сохраняется.
 
   assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
-  assign stale      = data_ff.epoch != epoch_next;
+  assign stale = data_ff.epoch != epoch_next;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin

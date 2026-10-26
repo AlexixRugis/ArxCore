@@ -47,10 +47,10 @@ module top (
   localparam int unsigned XB_M = 3;
   localparam int unsigned XB_N = 4;
 
-  mem_req_if  xb_mst_req  [XB_M] ();
-  mem_resp_if xb_mst_resp [XB_M] ();
-  mem_req_if  xb_slv_req  [XB_N] ();
-  mem_resp_if xb_slv_resp [XB_N] ();
+  mem_req_if xb_mst_req[XB_M] ();
+  mem_resp_if xb_mst_resp[XB_M] ();
+  mem_req_if xb_slv_req[XB_N] ();
+  mem_resp_if xb_slv_resp[XB_N] ();
 
   crossbar #(
       .M(XB_M),
@@ -74,9 +74,9 @@ module top (
 
   // CORE
 
-  mem_req_if  core_ireq ();
+  mem_req_if core_ireq ();
   mem_resp_if core_iresp ();
-  mem_req_if  core_dreq ();
+  mem_req_if core_dreq ();
   mem_resp_if core_dresp ();
 
   logic [31:0] dbg_x1;
@@ -97,16 +97,16 @@ module top (
       .resume_req(resume_req),
       .halted(halted),
 
-      .dbg_x0(),
-      .dbg_x1(dbg_x1),
-      .dbg_x2(dbg_x2),
-      .dbg_x3(dbg_x3),
-      .dbg_x4(),
-      .dbg_x5(),
-      .dbg_x6(),
-      .dbg_x7(),
-      .dbg_x8(),
-      .dbg_x9(),
+      .dbg_x0 (),
+      .dbg_x1 (dbg_x1),
+      .dbg_x2 (dbg_x2),
+      .dbg_x3 (dbg_x3),
+      .dbg_x4 (),
+      .dbg_x5 (),
+      .dbg_x6 (),
+      .dbg_x7 (),
+      .dbg_x8 (),
+      .dbg_x9 (),
       .dbg_x10(),
       .dbg_x11(),
       .dbg_x12(),
@@ -116,16 +116,16 @@ module top (
       .dbg_x16(),
       .dbg_x17(),
 
-      .dbg_pc_if(dbg_pc_if),
-      .dbg_vld_if(),
-      .dbg_pc_id(),
-      .dbg_vld_id(),
-      .dbg_pc_ex(),
-      .dbg_vld_ex(),
-      .dbg_pc_mem(),
+      .dbg_pc_if  (dbg_pc_if),
+      .dbg_vld_if (),
+      .dbg_pc_id  (),
+      .dbg_vld_id (),
+      .dbg_pc_ex  (),
+      .dbg_vld_ex (),
+      .dbg_pc_mem (),
       .dbg_vld_mem(),
-      .dbg_pc_wb(),
-      .dbg_vld_wb()
+      .dbg_pc_wb  (),
+      .dbg_vld_wb ()
   );
 
   mem_if_gate i_core_igate (
@@ -381,6 +381,6 @@ module top (
   assign led_state_2 = 1'b0;
   assign led_state_3 = 1'b0;
 
-  assign pio_leds = pio_out[3:0];
+  assign pio_leds    = pio_out[3:0];
 
 endmodule

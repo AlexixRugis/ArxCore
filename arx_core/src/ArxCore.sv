@@ -1,6 +1,5 @@
 module ArxCore
-  import arx_core_config_pkg::*,
-         PipelineTypes::*;
+  import arx_core_config_pkg::*, PipelineTypes::*;
 (
     input logic clk,
     input logic arstn,
@@ -87,7 +86,7 @@ module ArxCore
 
   // FETCH STAGE
 
-  if2id_t        if2id_data;
+  if2id_t if2id_data;
 
   InsnFetch i_fetch (
       .clk  (clk),

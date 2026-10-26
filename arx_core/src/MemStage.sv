@@ -1,8 +1,5 @@
 module MemStage
-  import arx_core_config_pkg::*,
-         PipelineTypes::*,
-         LoadStoreTypes::*,
-         InstrTypes::*;
+  import arx_core_config_pkg::*, PipelineTypes::*, LoadStoreTypes::*, InstrTypes::*;
 (
     input logic clk,
     input logic arstn,

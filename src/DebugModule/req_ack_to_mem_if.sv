@@ -17,8 +17,8 @@ module req_ack_to_mem_if
     input  logic [      XLEN-1:0] wdata_i,
     output logic [      XLEN-1:0] rdata_o,
 
-    mem_req_if.master  mem_req,
-    mem_resp_if.slave  mem_resp
+    mem_req_if.master mem_req,
+    mem_resp_if.slave mem_resp
 );
 
   logic pending_ff;

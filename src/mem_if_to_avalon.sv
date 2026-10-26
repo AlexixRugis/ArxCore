@@ -31,14 +31,14 @@ module mem_if_to_avalon
     S_RESP
   } state_e;
 
-  state_e state_ff;
+  state_e                  state_ff;
 
-  logic [ADDR_WIDTH-1:0] addr_ff;
-  logic [XLEN_BYTEW-1:0] be_ff;
-  logic                  we_ff;
-  logic [      XLEN-1:0] wdata_ff;
-  logic [      XLEN-1:0] rdata_ff;
-  logic [           3:0] id_ff;
+  logic   [ADDR_WIDTH-1:0] addr_ff;
+  logic   [XLEN_BYTEW-1:0] be_ff;
+  logic                    we_ff;
+  logic   [      XLEN-1:0] wdata_ff;
+  logic   [      XLEN-1:0] rdata_ff;
+  logic   [           3:0] id_ff;
 
   assign req.ready = (state_ff == S_IDLE);
 
@@ -47,9 +47,9 @@ module mem_if_to_avalon
       state_ff <= S_IDLE;
     end else begin
       unique case (state_ff)
-        S_IDLE: if (req.valid) state_ff <= S_BUSY;
-        S_BUSY: if (avalon_acknowledge) state_ff <= S_RESP;
-        S_RESP: if (resp.ready) state_ff <= S_IDLE;
+        S_IDLE:  if (req.valid) state_ff <= S_BUSY;
+        S_BUSY:  if (avalon_acknowledge) state_ff <= S_RESP;
+        S_RESP:  if (resp.ready) state_ff <= S_IDLE;
         default: state_ff <= S_IDLE;
       endcase
     end
@@ -74,10 +74,10 @@ module mem_if_to_avalon
   assign avalon_read        = (state_ff == S_BUSY) & ~we_ff;
   assign avalon_write       = (state_ff == S_BUSY) & we_ff;
 
-  assign resp.valid = (state_ff == S_RESP);
-  assign resp.id    = id_ff;
-  assign resp.we    = we_ff;
-  assign resp.error = 1'b0;
-  assign resp.rdata = rdata_ff;
+  assign resp.valid         = (state_ff == S_RESP);
+  assign resp.id            = id_ff;
+  assign resp.we            = we_ff;
+  assign resp.error         = 1'b0;
+  assign resp.rdata         = rdata_ff;
 
 endmodule

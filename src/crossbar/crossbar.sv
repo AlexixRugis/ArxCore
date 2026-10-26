@@ -15,31 +15,31 @@ module crossbar
     parameter region_vec_t BASES      = '0,
     parameter region_vec_t MASKS      = '0
 ) (
-    input  logic       clk,
-    input  logic       rst_n,
+    input logic clk,
+    input logic rst_n,
 
-    mem_req_if.slave   mst_req  [M],
-    mem_resp_if.master mst_resp [M],
+    mem_req_if.slave   mst_req [M],
+    mem_resp_if.master mst_resp[M],
 
-    mem_req_if.master  slv_req  [N],
-    mem_resp_if.slave  slv_resp [N]
+    mem_req_if.master slv_req [N],
+    mem_resp_if.slave slv_resp[N]
 );
 
-  localparam int NS    = N + 1;               // + error-slave с индексом N
+  localparam int NS    = N + 1;                    // + error-slave с индексом N
   localparam int SEL_W = $clog2(NS);
   localparam int M_W   = (M > 1) ? $clog2(M) : 1;
   localparam int CNT_W = $clog2(MAX_OUT + 1);
 
   // ---------------- master-сторона (плоские массивы) ----------------
-  logic [M-1:0]          mq_valid, mq_ready, mr_valid, mr_ready;
-  logic [ID_WIDTH-1:0]   mq_id [M];
+  logic [M-1:0] mq_valid, mq_ready, mr_valid, mr_ready;
+  logic [  ID_WIDTH-1:0] mq_id   [M];
   logic [ADDR_WIDTH-1:0] mq_addr [M];
-  logic                  mq_we [M];
-  logic [XLEN/8-1:0]     mq_be [M];
-  logic [XLEN-1:0]       mq_wdata [M];
-  logic [ID_WIDTH-1:0]   mr_id [M];
-  logic                  mr_we [M], mr_err [M];
-  logic [XLEN-1:0]       mr_rdata [M];
+  logic                  mq_we   [M];
+  logic [    XLEN/8-1:0] mq_be   [M];
+  logic [      XLEN-1:0] mq_wdata[M];
+  logic [  ID_WIDTH-1:0] mr_id   [M];
+  logic mr_we[M], mr_err[M];
+  logic [XLEN-1:0] mr_rdata[M];
 
   // Quartus Standard не поддерживает объявление genvar в заголовке for
   genvar gm, gn;
@@ -52,39 +52,39 @@ module crossbar
       assign mq_we[gm]          = mst_req[gm].we;
       assign mq_be[gm]          = mst_req[gm].be;
       assign mq_wdata[gm]       = mst_req[gm].wdata;
-      assign mst_req[gm].ready    = mq_ready[gm];
+      assign mst_req[gm].ready  = mq_ready[gm];
 
-      assign mst_resp[gm].valid   = mr_valid[gm];
-      assign mst_resp[gm].id      = mr_id[gm];
-      assign mst_resp[gm].we      = mr_we[gm];
-      assign mst_resp[gm].error   = mr_err[gm];
-      assign mst_resp[gm].rdata   = mr_rdata[gm];
+      assign mst_resp[gm].valid = mr_valid[gm];
+      assign mst_resp[gm].id    = mr_id[gm];
+      assign mst_resp[gm].we    = mr_we[gm];
+      assign mst_resp[gm].error = mr_err[gm];
+      assign mst_resp[gm].rdata = mr_rdata[gm];
       assign mr_ready[gm]       = mst_resp[gm].ready;
     end
   endgenerate
 
   // ---------------- slave-сторона (+ error-slave) ----------------
-  logic [NS-1:0]         sq_valid, sq_ready, sr_valid, sr_ready;
-  logic [ID_WIDTH-1:0]   sq_id [NS];
+  logic [NS-1:0] sq_valid, sq_ready, sr_valid, sr_ready;
+  logic [  ID_WIDTH-1:0] sq_id   [NS];
   logic [ADDR_WIDTH-1:0] sq_addr [NS];
-  logic                  sq_we [NS];
-  logic [XLEN/8-1:0]     sq_be [NS];
-  logic [XLEN-1:0]       sq_wdata [NS];
-  logic [ID_WIDTH-1:0]   sr_id [NS];
-  logic                  sr_we [NS], sr_err [NS];
-  logic [XLEN-1:0]       sr_rdata [NS];
+  logic                  sq_we   [NS];
+  logic [    XLEN/8-1:0] sq_be   [NS];
+  logic [      XLEN-1:0] sq_wdata[NS];
+  logic [  ID_WIDTH-1:0] sr_id   [NS];
+  logic sr_we[NS], sr_err[NS];
+  logic [XLEN-1:0] sr_rdata[NS];
 
-  logic                  err_valid_q, err_we_q;
-  logic [ID_WIDTH-1:0]   err_id_q;
+  logic err_valid_q, err_we_q;
+  logic [ID_WIDTH-1:0] err_id_q;
 
   generate
     for (gn = 0; gn < N; gn++) begin : g_s
-      assign slv_req[gn].valid    = sq_valid[gn];
-      assign slv_req[gn].id       = sq_id[gn];
-      assign slv_req[gn].addr     = sq_addr[gn];
-      assign slv_req[gn].we       = sq_we[gn];
-      assign slv_req[gn].be       = sq_be[gn];
-      assign slv_req[gn].wdata    = sq_wdata[gn];
+      assign slv_req[gn].valid  = sq_valid[gn];
+      assign slv_req[gn].id     = sq_id[gn];
+      assign slv_req[gn].addr   = sq_addr[gn];
+      assign slv_req[gn].we     = sq_we[gn];
+      assign slv_req[gn].be     = sq_be[gn];
+      assign slv_req[gn].wdata  = sq_wdata[gn];
       assign sq_ready[gn]       = slv_req[gn].ready;
 
       assign sr_valid[gn]       = slv_resp[gn].valid;
@@ -92,7 +92,7 @@ module crossbar
       assign sr_we[gn]          = slv_resp[gn].we;
       assign sr_err[gn]         = slv_resp[gn].error;
       assign sr_rdata[gn]       = slv_resp[gn].rdata;
-      assign slv_resp[gn].ready   = sr_ready[gn];
+      assign slv_resp[gn].ready = sr_ready[gn];
     end
   endgenerate
 
@@ -104,18 +104,18 @@ module crossbar
   assign sr_rdata[N] = '0;
 
   // ---------------- состояние ----------------
-  logic [CNT_W-1:0] mcnt_q [M];
-  logic [SEL_W-1:0] mcur_q [M];
-  logic [CNT_W-1:0] scnt_q [NS];
-  logic [M_W-1:0]   sowner_q [NS];
-  logic [M_W-1:0]   rr_q [NS];
+  logic [CNT_W-1:0] mcnt_q  [ M];
+  logic [SEL_W-1:0] mcur_q  [ M];
+  logic [CNT_W-1:0] scnt_q  [NS];
+  logic [  M_W-1:0] sowner_q[NS];
+  logic [  M_W-1:0] rr_q    [NS];
 
   // ---------------- декодирование и арбитраж ----------------
-  logic [SEL_W-1:0] msel [M];
-  logic [M-1:0]     ord_ok;
-  logic [M-1:0]     want [NS];
-  logic [M-1:0]     gnt  [NS];
-  logic [M_W-1:0]   gidx [NS];
+  logic [SEL_W-1:0] msel    [ M];
+  logic [    M-1:0] ord_ok;
+  logic [    M-1:0] want    [NS];
+  logic [    M-1:0] gnt     [NS];
+  logic [  M_W-1:0] gidx    [NS];
 
   always_comb begin
     for (int m = 0; m < M; m++) begin
@@ -128,8 +128,7 @@ module crossbar
     int unsigned idx;
     logic        found;
     for (int n = 0; n < NS; n++) begin
-      for (int m = 0; m < M; m++)
-        want[n][m] = mq_valid[m] && ord_ok[m] && (int'(msel[m]) == n);
+      for (int m = 0; m < M; m++) want[n][m] = mq_valid[m] && ord_ok[m] && (int'(msel[m]) == n);
 
       gnt[n]  = '0;
       gidx[n] = '0;
@@ -165,8 +164,7 @@ module crossbar
     end
     for (int m = 0; m < M; m++) begin
       mq_ready[m] = 1'b0;
-      for (int n = 0; n < NS; n++)
-        if (gnt[n][m] && sq_ready[n]) mq_ready[m] = 1'b1;
+      for (int n = 0; n < NS; n++) if (gnt[n][m] && sq_ready[n]) mq_ready[m] = 1'b1;
     end
   end
 
@@ -179,21 +177,20 @@ module crossbar
       mr_err[m]   = 1'b0;
       mr_rdata[m] = '0;
       for (int n = 0; n < NS; n++)
-        if (sr_valid[n] && scnt_q[n] != 0 && int'(sowner_q[n]) == m) begin
-          mr_valid[m] = 1'b1;
-          mr_id[m]    = sr_id[n];
-          mr_we[m]    = sr_we[n];
-          mr_err[m]   = sr_err[n];
-          mr_rdata[m] = sr_rdata[n];
-        end
+      if (sr_valid[n] && scnt_q[n] != 0 && int'(sowner_q[n]) == m) begin
+        mr_valid[m] = 1'b1;
+        mr_id[m]    = sr_id[n];
+        mr_we[m]    = sr_we[n];
+        mr_err[m]   = sr_err[n];
+        mr_rdata[m] = sr_rdata[n];
+      end
     end
-    for (int n = 0; n < NS; n++)
-      sr_ready[n] = (scnt_q[n] != 0) && mr_ready[sowner_q[n]];
+    for (int n = 0; n < NS; n++) sr_ready[n] = (scnt_q[n] != 0) && mr_ready[sowner_q[n]];
   end
 
   // ---------------- обновление счётчиков ----------------
   logic [NS-1:0] sfire, rfire;
-  logic [M-1:0]  mfire_q, mfire_r;
+  logic [M-1:0] mfire_q, mfire_r;
   always_comb begin
     sfire   = sq_valid & sq_ready;
     rfire   = sr_valid & sr_ready;
@@ -203,8 +200,15 @@ module crossbar
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      for (int m = 0; m < M; m++) begin mcnt_q[m] <= '0; mcur_q[m] <= '0; end
-      for (int n = 0; n < NS; n++) begin scnt_q[n] <= '0; sowner_q[n] <= '0; rr_q[n] <= '0; end
+      for (int m = 0; m < M; m++) begin
+        mcnt_q[m] <= '0;
+        mcur_q[m] <= '0;
+      end
+      for (int n = 0; n < NS; n++) begin
+        scnt_q[n] <= '0;
+        sowner_q[n] <= '0;
+        rr_q[n] <= '0;
+      end
       err_valid_q <= 1'b0;
       err_id_q    <= '0;
       err_we_q    <= 1'b0;

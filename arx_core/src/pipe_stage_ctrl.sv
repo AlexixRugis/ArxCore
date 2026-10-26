@@ -21,17 +21,17 @@ module pipe_stage_ctrl (
     input logic flush_i,
 
     output logic load_o,   // приём новой инструкции в регистр стадии
-    output logic fire_o,   // передача инструкции дальше
-    output logic valid_o   // в стадии есть инструкция
+    output logic fire_o,  // передача инструкции дальше
+    output logic valid_o  // в стадии есть инструкция
 );
 
   logic valid_ff;
 
   assign down_valid_o = valid_ff & ~stall_i & ~flush_i;
-  assign up_ready_o   = ~valid_ff | flush_i | (~stall_i & down_ready_i);
+  assign up_ready_o = ~valid_ff | flush_i | (~stall_i & down_ready_i);
 
-  assign load_o  = up_valid_i & up_ready_o;
-  assign fire_o  = down_valid_o & down_ready_i;
+  assign load_o = up_valid_i & up_ready_o;
+  assign fire_o = down_valid_o & down_ready_i;
   assign valid_o = valid_ff;
 
   always_ff @(posedge clk or negedge arstn) begin

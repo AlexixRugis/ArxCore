@@ -6,8 +6,7 @@
 // Каждой записи down_* соответствует ровно один ответ insn_*: Decode
 // забирает ответ, даже если инструкция отменена редиректом.
 module InsnFetch
-  import arx_core_config_pkg::*,
-         PipelineTypes::*;
+  import arx_core_config_pkg::*, PipelineTypes::*;
 (
     input logic clk,
     input logic arstn,
@@ -100,8 +99,7 @@ module InsnFetch
       .valid_o(valid)
   );
 
-  assign pc_next = redir_i ? redir_pc_i :
-                   redir_pending_ff ? redir_pc_ff : (pc_ff + pc_incr_ff);
+  assign pc_next = redir_i ? redir_pc_i : redir_pending_ff ? redir_pc_ff : (pc_ff + pc_incr_ff);
   assign epoch_next = redir_i ? epoch_i : redir_pending_ff ? redir_epoch_ff : epoch_ff;
 
   always_ff @(posedge clk or negedge arstn) begin
@@ -151,7 +149,7 @@ module InsnFetch
 
   fifo #(
       .DATA_W(INSN_WIDTH),
-      .DEPTH (4),
+      .DEPTH(4),
       .BYPASS_EN(1),
       // ready ответа памяти не должен зависеть от готовности конвейера:
       // иначе через кроссбар и порт памяти замыкается комбинационный цикл
@@ -159,7 +157,7 @@ module InsnFetch
       // В полёте не больше 2 запросов, FIFO на 4 места не переполняется.
       .FULL_PASS_EN(0)
   ) i_fifo (
-      .clk(clk),
+      .clk  (clk),
       .rst_n(arstn),
 
       .up_valid_i(mem_resp.valid),
