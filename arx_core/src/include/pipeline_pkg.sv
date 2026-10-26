@@ -13,6 +13,9 @@ package pipeline_pkg;
 
   // Control signals decoded from the instruction
   typedef struct packed {
+    logic rs1_used;
+    logic rs2_used;
+
     logic [XLEN-1:0] imm;
 
     branch_type_e pc_addr_type;

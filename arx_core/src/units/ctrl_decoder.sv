@@ -1,4 +1,6 @@
 // Instruction fields -> control signals.
+// rs*_used mark the source registers the instruction reads (for the scoreboard);
+// a write to x0 is decoded as no writeback.
 module ctrl_decoder
   import pipeline_pkg::*, ialu_pkg::*, load_store_pkg::*, branch_pkg::*, instr_pkg::*;
 (
@@ -7,6 +9,9 @@ module ctrl_decoder
 );
 
   always_comb begin
+    ctrl_o.rs1_used = 1'b0;
+    ctrl_o.rs2_used = 1'b0;
+
     ctrl_o.imm = '0;
     ctrl_o.wb_type = WB_NONE;
 
@@ -27,6 +32,8 @@ module ctrl_decoder
 
     case (fields_i.opcode)
       OPC_OP: begin
+        ctrl_o.rs1_used  = 1'b1;
+        ctrl_o.rs2_used  = 1'b1;
         ctrl_o.wb_type   = WB_EX_RES;
         ctrl_o.arg_src_1 = OP_SRC_RS1;
         ctrl_o.arg_src_2 = OP_SRC_RS2;
@@ -64,6 +71,7 @@ module ctrl_decoder
         endcase
       end
       OPC_OP_IMM: begin
+        ctrl_o.rs1_used = 1'b1;
         ctrl_o.wb_type = WB_EX_RES;
         ctrl_o.alu_en = 1'b1;
         ctrl_o.arg_src_1 = OP_SRC_RS1;
@@ -88,6 +96,7 @@ module ctrl_decoder
         endcase
       end
       OPC_LOAD: begin
+        ctrl_o.rs1_used = 1'b1;
         ctrl_o.wb_type = WB_MEM_RES;
 
         ctrl_o.alu_en = 1'b1;
@@ -106,6 +115,8 @@ module ctrl_decoder
         endcase
       end
       OPC_STORE: begin
+        ctrl_o.rs1_used = 1'b1;
+        ctrl_o.rs2_used = 1'b1;
         ctrl_o.alu_en = 1'b1;
         ctrl_o.arg_src_1 = OP_SRC_RS1;
         ctrl_o.arg_src_2 = OP_SRC_IMM;
@@ -120,6 +131,8 @@ module ctrl_decoder
         endcase
       end
       OPC_BRANCH: begin
+        ctrl_o.rs1_used = 1'b1;
+        ctrl_o.rs2_used = 1'b1;
         ctrl_o.pc_addr_type = BRANCH_PC_IMM;
 
         ctrl_o.alu_en = 1'b1;
@@ -148,6 +161,7 @@ module ctrl_decoder
         ctrl_o.alu_op = IALU_ADD;
       end
       OPC_JALR: begin
+        ctrl_o.rs1_used = 1'b1;
         ctrl_o.pc_jump_en = 1'b1;
         ctrl_o.pc_addr_type = BRANCH_REG_IMM;
         ctrl_o.imm = fields_i.imm_i;
@@ -178,6 +192,10 @@ module ctrl_decoder
         ctrl_o.alu_en = 1'b1;
       end
     endcase
+
+    if (fields_i.rd == '0) begin
+      ctrl_o.wb_type = WB_NONE;
+    end
   end
 
 endmodule

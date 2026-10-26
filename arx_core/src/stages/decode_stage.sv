@@ -151,7 +151,9 @@ module decode_stage
       .clk  (clk),
       .arstn(arstn),
 
+      .rs_1_en_i(ctrl.rs1_used),
       .rs_1_i(instr_fields.rs_1),
+      .rs_2_en_i(ctrl.rs2_used),
       .rs_2_i(instr_fields.rs_2),
       .busy_o(need_stall),
 
