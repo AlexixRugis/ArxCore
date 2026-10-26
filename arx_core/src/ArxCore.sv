@@ -120,10 +120,9 @@ module ArxCore (
       // -----------------
 
       // OUT DATA
-      .valid_out(if2id_valid),
-      .ready_out(if2id_ready),
-
-      .data_out(if2id_data),
+      .down_valid_o(if2id_valid),
+      .down_ready_i(if2id_ready),
+      .down_data_o (if2id_data),
       // -----------------
 
       .if1_pc_dbg_o(dbg_pc_fs1),

@@ -1,10 +1,9 @@
-import arx_core_config_pkg::*;
-import PipelineTypes::*;
-import LoadStoreTypes::*;
-
-module InsnFetch (
-    input clk,
-    input arstn,
+module InsnFetch
+  import arx_core_config_pkg::*;
+  import PipelineTypes::*;
+(
+    input logic clk,
+    input logic arstn,
 
     // HALT REQ
     input logic fetch_en_i,
@@ -22,10 +21,9 @@ module InsnFetch (
     // -----------------
 
     // OUT DATA
-    output logic valid_out,
-    input  logic ready_out,
-
-    output if2id_t data_out,
+    output logic   down_valid_o,
+    input  logic   down_ready_i,
+    output if2id_t down_data_o,
     // -----------------
 
     output logic [ADDR_WIDTH-1:0] if1_pc_dbg_o,
@@ -50,13 +48,13 @@ module InsnFetch (
   logic [ADDR_WIDTH-1:0] pc_st1_next;
   logic [ADDR_WIDTH-1:0] pc_st2_ff;
 
+  logic load_st1;
   logic valid_st1_ff;
   logic valid_st1;
-  logic ready_st1;
   logic stall_st1;
 
+  logic load_st2;
   logic valid_st2_ff;
-  logic valid_st2;
   logic ready_st2;
   logic stall_st2;
 
@@ -70,7 +68,7 @@ module InsnFetch (
     if (~arstn) begin
       redir_pending_ff <= 1'b0;
     end else begin
-      if (ready_st1 & fetch_en_i) begin
+      if (load_st1) begin
         redir_pending_ff <= 1'b0;
       end else if (redir_i) begin
         redir_pending_ff <= 1'b1;
@@ -85,13 +83,25 @@ module InsnFetch (
     end
   end
 
-  // IF1
+  // IF1: выбор PC и запрос в память
 
-  assign stall_st1 = mem_req_vld_next;
-  assign ready_st1 = ~valid_st1_ff | (~stall_st1 & ready_st2);
-  assign valid_st1 = valid_st1_ff && ~stall_st1;
+  pipe_stage_ctrl i_ctrl_st1 (
+      .clk  (clk),
+      .arstn(arstn),
 
-  assign mem_req_vld_next = mem_req_vld_ff & ~mem_req.ready;
+      .up_valid_i(fetch_en_i),
+      .up_ready_o(),
+
+      .down_valid_o(valid_st1),
+      .down_ready_i(ready_st2),
+
+      .stall_i(stall_st1),
+      .flush_i(1'b0),
+
+      .load_o (load_st1),
+      .fire_o (),
+      .valid_o(valid_st1_ff)
+  );
 
   assign pc_st1_next = redir_i ? redir_pc_i :
                        redir_pending_ff ? redir_pc_ff : (pc_st1_ff + pc_incr_ff);
@@ -99,21 +109,9 @@ module InsnFetch (
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
-      valid_st1_ff <= 1'b0;
-    end else begin
-      if (ready_st1) begin
-        valid_st1_ff <= fetch_en_i;
-      end
-    end
-  end
-
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
       pc_incr_ff <= '0;
-    end else begin
-      if (ready_st1 & fetch_en_i) begin
-        pc_incr_ff <= 3'd4;
-      end
+    end else if (load_st1) begin
+      pc_incr_ff <= 3'd4;
     end
   end
 
@@ -121,23 +119,23 @@ module InsnFetch (
     if (~arstn) begin
       pc_st1_ff <= '0;
       epoch_st1_ff <= '0;
-    end else begin
-      if (ready_st1 & fetch_en_i) begin
-        pc_st1_ff <= pc_st1_next;
-        epoch_st1_ff <= epoch_st1_next;
-      end
+    end else if (load_st1) begin
+      pc_st1_ff <= pc_st1_next;
+      epoch_st1_ff <= epoch_st1_next;
     end
   end
+
+  // запрос выставляется в такте после выбора PC и держится до ready
+  assign mem_req_vld_next = mem_req_vld_ff & ~mem_req.ready;
+  assign stall_st1 = mem_req_vld_next;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       mem_req_vld_ff <= 1'b0;
+    end else if (load_st1) begin
+      mem_req_vld_ff <= 1'b1;
     end else begin
-      if (ready_st1) begin
-        mem_req_vld_ff <= fetch_en_i;
-      end else begin
-        mem_req_vld_ff <= mem_req_vld_next;
-      end
+      mem_req_vld_ff <= mem_req_vld_next;
     end
   end
 
@@ -148,7 +146,7 @@ module InsnFetch (
   assign mem_req.be = '1;
   assign mem_req.wdata = '0;
 
-  // IF2
+  // IF2: ожидание ответа памяти
 
   fifo #(
       .DATA_W(XLEN),
@@ -169,33 +167,38 @@ module InsnFetch (
       // ---
   );
 
-  assign stall_st2 = ~fifo_resp_valid;
-  assign ready_st2 = ~valid_st2_ff | (~stall_st2 & ready_out);
-  assign valid_st2 = valid_st2_ff & ~stall_st2;
+  pipe_stage_ctrl i_ctrl_st2 (
+      .clk  (clk),
+      .arstn(arstn),
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      valid_st2_ff <= 1'b0;
-    end else begin
-      if (ready_st2) begin
-        valid_st2_ff <= valid_st1;
-      end
-    end
-  end
+      .up_valid_i(valid_st1),
+      .up_ready_o(ready_st2),
+
+      .down_valid_o(down_valid_o),
+      .down_ready_i(down_ready_i),
+
+      .stall_i(stall_st2),
+      .flush_i(1'b0),
+
+      .load_o (load_st2),
+      .fire_o (),
+      .valid_o(valid_st2_ff)
+  );
+
+  assign stall_st2 = ~fifo_resp_valid;
 
   always_ff @(posedge clk) begin
-    if (valid_st1 && ready_st2) begin
+    if (load_st2) begin
       pc_st2_ff <= pc_st1_ff;
       epoch_st2_ff <= epoch_st1_ff;
     end
   end
 
-  assign valid_out = valid_st2;
-  assign data_out.epoch = epoch_st2_ff;
-  assign data_out.pc = pc_st2_ff;
-  assign data_out.insn = fifo_resp_rdata;
+  assign down_data_o.epoch = epoch_st2_ff;
+  assign down_data_o.pc = pc_st2_ff;
+  assign down_data_o.insn = fifo_resp_rdata;
 
-  assign fifo_resp_ready = valid_st2_ff && ready_out;
+  assign fifo_resp_ready = valid_st2_ff & down_ready_i;
 
   assign if1_pc_dbg_o = pc_st1_ff;
   assign if1_busy_o = valid_st1_ff;
