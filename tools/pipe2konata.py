@@ -4,7 +4,7 @@ Pipeline dump -> Kanata 0004 converter with disassembly labels.
 
 Usage:
     python pipe2konata.py pipeline.txt out.kanata --elf program.elf
-    python pipe2konata.py pipeline.txt out.kanata --stages IF1 IF2 ID EX MEM WB --elf program.elf
+    python pipe2konata.py pipeline.txt out.kanata --stages IF ID EX MEM WB --elf program.elf
 """
 import argparse
 import re
@@ -159,7 +159,7 @@ def parse_args():
     ap.add_argument("input")
     ap.add_argument("output")
     ap.add_argument("--stages", nargs="+",
-                    default=["IF1", "IF2", "ID", "EX", "MEM", "WB"],
+                    default=["IF", "ID", "EX", "MEM", "WB"],
                     help="Pipeline stage names")
     ap.add_argument("--elf", help="ELF file for disassembly")
     ap.add_argument("--objdump", default="riscv64-unknown-elf-objdump",

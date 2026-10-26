@@ -82,7 +82,7 @@ module top (
   logic [31:0] dbg_x1;
   logic [31:0] dbg_x2;
   logic [31:0] dbg_x3;
-  logic [31:0] dbg_pc_fs1;
+  logic [31:0] dbg_pc_if;
 
   ArxCore p (
       .clk  (clk_50_mhz),
@@ -116,10 +116,8 @@ module top (
       .dbg_x16(),
       .dbg_x17(),
 
-      .dbg_pc_fs1(dbg_pc_fs1),
-      .dbg_vld_fs1(),
-      .dbg_pc_fs2(),
-      .dbg_vld_fs2(),
+      .dbg_pc_if(dbg_pc_if),
+      .dbg_vld_if(),
       .dbg_pc_id(),
       .dbg_vld_id(),
       .dbg_pc_ex(),
@@ -344,7 +342,7 @@ module top (
   // -----------
 
   // INDICATION
-  // sw[2:0]: 000 - out_1, 001..011 - x1..x3, 100 - PC (IF1), 101 - данные ROM
+  // sw[2:0]: 000 - out_1, 001..011 - x1..x3, 100 - PC (IF), 101 - данные ROM
 
   logic [31:0] digit;
 
@@ -354,7 +352,7 @@ module top (
       3'b001:  digit = dbg_x1;
       3'b010:  digit = dbg_x2;
       3'b011:  digit = dbg_x3;
-      3'b100:  digit = dbg_pc_fs1;
+      3'b100:  digit = dbg_pc_if;
       3'b101:  digit = rom_rdata;
       default: digit = 32'hffffffff;
     endcase

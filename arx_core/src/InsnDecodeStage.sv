@@ -14,10 +14,16 @@ module InsnDecodeStage
     input logic [EPOCH_WIDTH-1:0] redir_epoch_i,
     // -----------
 
-    // FROM FETCH STAGE
+    // FROM FETCH STAGE: PC/EPOCH
     input  logic   up_valid_i,
     output logic   up_ready_o,
     input  if2id_t up_data_i,
+    // -----------
+
+    // FROM FETCH STAGE: INSTRUCTION (ответ памяти на запрос этой записи)
+    input  logic                  insn_valid_i,
+    output logic                  insn_ready_o,
+    input  logic [INSN_WIDTH-1:0] insn_i,
     // -----------
 
     // TO EXEC STAGE
@@ -38,12 +44,15 @@ module InsnDecodeStage
   // STAGE REGISTER
 
   logic                            load;
+  logic                            leave;
   logic                            fire;
   logic                            valid;
+  logic                            stall;
+  logic                            stale;
+  logic                            ctrl_down_valid;
 
   logic          [EPOCH_WIDTH-1:0] epoch_ff;
   logic          [EPOCH_WIDTH-1:0] epoch_next;
-  logic                            epoch_match;
 
   if2id_t                          data_ff;
 
@@ -75,9 +84,13 @@ module InsnDecodeStage
 
   assign need_stall = (|(reg_use_cnt_ff[instr_fields.rs_1])) || (|(reg_use_cnt_ff[instr_fields.rs_2]));
 
-  // инструкции с устаревшей эпохой (после редиректа) отбрасываются на входе
-  assign epoch_next  = redir_i ? redir_epoch_i : epoch_ff;
-  assign epoch_match = up_data_i.epoch == epoch_next;
+  // Стадия совмещена с ожиданием ответа памяти (бывшая IF2): в регистре
+  // стадии лежат pc/epoch, инструкция декодируется прямо из ответа.
+  // Запись устаревшей эпохи (после редиректа) не уходит в EX, но дожидается
+  // своего ответа и забирает его - соответствие запрос/ответ сохраняется.
+
+  assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
+  assign stale      = data_ff.epoch != epoch_next;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -87,23 +100,29 @@ module InsnDecodeStage
     end
   end
 
+  assign stall = ~insn_valid_i | (~stale & need_stall);
+
   pipe_stage_ctrl i_ctrl (
       .clk  (clk),
       .arstn(arstn),
 
-      .up_valid_i(up_valid_i & epoch_match),
+      .up_valid_i(up_valid_i),
       .up_ready_o(up_ready_o),
 
-      .down_valid_o(down_valid_o),
-      .down_ready_i(down_ready_i),
+      .down_valid_o(ctrl_down_valid),
+      .down_ready_i(stale | down_ready_i),
 
-      .stall_i(need_stall),
-      .flush_i(redir_i),
+      .stall_i(stall),
+      .flush_i(1'b0),
 
       .load_o (load),
-      .fire_o (fire),
+      .fire_o (leave),
       .valid_o(valid)
   );
+
+  assign down_valid_o = ctrl_down_valid & ~stale;
+  assign fire         = down_valid_o & down_ready_i;
+  assign insn_ready_o = leave;
 
   always_ff @(posedge clk) begin
     if (load) begin
@@ -116,7 +135,7 @@ module InsnDecodeStage
   // INSN DECODER
 
   InsnDecoder insnDecoder (
-      .insn_i  (data_ff.insn),
+      .insn_i  (insn_i),
       .fields_o(instr_fields)
   );
 

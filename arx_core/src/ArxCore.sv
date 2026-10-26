@@ -34,10 +34,8 @@ module ArxCore
     output logic [31:0] dbg_x16,
     output logic [31:0] dbg_x17,
 
-    output logic [31:0] dbg_pc_fs1,
-    output logic dbg_vld_fs1,
-    output logic [31:0] dbg_pc_fs2,
-    output logic dbg_vld_fs2,
+    output logic [31:0] dbg_pc_if,
+    output logic dbg_vld_if,
     output logic [31:0] dbg_pc_id,
     output logic dbg_vld_id,
     output logic [31:0] dbg_pc_ex,
@@ -51,8 +49,7 @@ module ArxCore
   logic fetch_en_ff;
 
   logic all_busy;
-  logic if1_busy;
-  logic if2_busy;
+  logic if_busy;
   logic id_busy;
   logic ex_busy;
   logic mem_busy;
@@ -60,6 +57,9 @@ module ArxCore
 
   logic if2id_valid;
   logic if2id_ready;
+  logic if2id_insn_valid;
+  logic if2id_insn_ready;
+  logic [INSN_WIDTH-1:0] if2id_insn;
   logic id2ex_valid;
   logic id2ex_ready;
   logic ex2mem_valid;
@@ -88,7 +88,6 @@ module ArxCore
   // FETCH STAGE
 
   if2id_t        if2id_data;
-  assign dbg_pc_fs2 = if2id_data.pc;
 
   InsnFetch i_fetch (
       .clk  (clk),
@@ -111,11 +110,14 @@ module ArxCore
       .down_valid_o(if2id_valid),
       .down_ready_i(if2id_ready),
       .down_data_o (if2id_data),
+
+      .insn_valid_o(if2id_insn_valid),
+      .insn_ready_i(if2id_insn_ready),
+      .insn_o      (if2id_insn),
       // -----------------
 
-      .if1_pc_dbg_o(dbg_pc_fs1),
-      .if1_busy_o  (if1_busy),
-      .if2_busy_o  (if2_busy)
+      .pc_dbg_o(dbg_pc_if),
+      .busy_o  (if_busy)
   );
 
   // -----------
@@ -138,6 +140,10 @@ module ArxCore
       .up_valid_i(if2id_valid),
       .up_ready_o(if2id_ready),
       .up_data_i (if2id_data),
+
+      .insn_valid_i(if2id_insn_valid),
+      .insn_ready_o(if2id_insn_ready),
+      .insn_i      (if2id_insn),
 
       .down_valid_o(id2ex_valid),
       .down_ready_i(id2ex_ready),
@@ -239,7 +245,7 @@ module ArxCore
 
   // HALT controls
 
-  assign all_busy = if1_busy | if2_busy | id_busy | ex_busy | mem_busy | wb_busy;
+  assign all_busy = if_busy | id_busy | ex_busy | mem_busy | wb_busy;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -253,8 +259,7 @@ module ArxCore
     end
   end
 
-  assign dbg_vld_fs1 = if1_busy;
-  assign dbg_vld_fs2 = if2_busy;
+  assign dbg_vld_if  = if_busy;
   assign dbg_vld_id  = id_busy;
   assign dbg_vld_ex  = ex_busy;
   assign dbg_vld_mem = mem_busy;

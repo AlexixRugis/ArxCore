@@ -162,10 +162,8 @@ module ArxCore_tb;
   logic [31:0] dbg_x15;
   logic [31:0] dbg_x16;
   logic [31:0] dbg_x17;
-  logic [31:0] dbg_pc_fs1;
-  logic        dbg_vld_fs1;
-  logic [31:0] dbg_pc_fs2;
-  logic        dbg_vld_fs2;
+  logic [31:0] dbg_pc_if;
+  logic        dbg_vld_if;
   logic [31:0] dbg_pc_id;
   logic        dbg_vld_id;
   logic [31:0] dbg_pc_ex;
@@ -223,10 +221,8 @@ module ArxCore_tb;
       .dbg_x15(dbg_x15),
       .dbg_x16(dbg_x16),
       .dbg_x17(dbg_x17),
-      .dbg_pc_fs1(dbg_pc_fs1),
-      .dbg_vld_fs1(dbg_vld_fs1),
-      .dbg_pc_fs2(dbg_pc_fs2),
-      .dbg_vld_fs2(dbg_vld_fs2),
+      .dbg_pc_if(dbg_pc_if),
+      .dbg_vld_if(dbg_vld_if),
       .dbg_pc_id(dbg_pc_id),
       .dbg_vld_id(dbg_vld_id),
       .dbg_pc_ex(dbg_pc_ex),
@@ -302,10 +298,9 @@ module ArxCore_tb;
     cycle = 0;
     while (cycle < TRACE_TIMEOUT) begin
       @(posedge clk);
-      $fdisplay(fd, "%d: %d %d %d %d %d %d", cycle, dbg_vld_fs1 ? dbg_pc_fs1 : 'x,
-                dbg_vld_fs2 ? dbg_pc_fs2 : 'x, dbg_vld_id ? dbg_pc_id : 'x,
-                dbg_vld_ex ? dbg_pc_ex : 'x, dbg_vld_mem ? dbg_pc_mem : 'x,
-                dbg_vld_wb ? dbg_pc_wb : 'x);
+      $fdisplay(fd, "%d: %d %d %d %d %d", cycle, dbg_vld_if ? dbg_pc_if : 'x,
+                dbg_vld_id ? dbg_pc_id : 'x, dbg_vld_ex ? dbg_pc_ex : 'x,
+                dbg_vld_mem ? dbg_pc_mem : 'x, dbg_vld_wb ? dbg_pc_wb : 'x);
       cycle++;
     end
 

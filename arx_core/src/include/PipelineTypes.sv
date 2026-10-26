@@ -5,10 +5,10 @@ package PipelineTypes;
   import BranchTypes::*;
   import InstrTypes::*;
 
+  // Инструкция идёт из Fetch в Decode отдельным потоком (ответы памяти)
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
     logic [ADDR_WIDTH-1:0]  pc;
-    logic [INSN_WIDTH-1:0]  insn;
   } if2id_t;
 
   typedef struct packed {
