@@ -5,7 +5,7 @@ module SevenSegmentInd (
 
 );
 
-  always @* begin
+  always_comb begin
     case (digit)
       4'h0: out = 7'b1000000;
       4'h1: out = 7'b1111001;
@@ -23,6 +23,7 @@ module SevenSegmentInd (
       4'hD: out = 7'b0100001;
       4'hE: out = 7'b0000110;
       4'hF: out = 7'b0001110;
+      default: out = 7'b0000000;
     endcase
   end
 endmodule
