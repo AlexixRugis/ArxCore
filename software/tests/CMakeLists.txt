@@ -8,8 +8,7 @@ set(CMAKE_ASM_COMPILER riscv64-unknown-elf-gcc)
 project(arx_tests LANGUAGES C ASM)
 
 set(ARCH_FLAGS -march=rv32im -mabi=ilp32)
-set(LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/common/tests.ld)
-set(HAL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../arx_hal)
+set(LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/../arx_hal/linker.ld)
 
 add_library(test_rt OBJECT
     common/crt.S
@@ -41,12 +40,11 @@ foreach(src ${ASM_TESTS} ${C_TESTS})
 
     target_link_options(${target} PRIVATE
         ${ARCH_FLAGS}
-        -L ${HAL_DIR}
         -T ${LINKER_SCRIPT}
         -nostdlib
         -nostartfiles
         -Wl,-Map=${name}.map
     )
-    set_target_properties(${target} PROPERTIES LINK_DEPENDS "${LINKER_SCRIPT};${HAL_DIR}/linker.ld")
+    set_target_properties(${target} PROPERTIES LINK_DEPENDS ${LINKER_SCRIPT})
     target_link_libraries(${target} gcc)
 endforeach()
