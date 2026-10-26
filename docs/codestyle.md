@@ -22,10 +22,10 @@
   verible-verilog-lint --rules_config_search arx_core/src/*.sv src/*.sv src/*/*.sv
   ```
 
-  Известные отступления в старых модулях: `case` без `default` в
-  `debug_mem_copier`, `packet_parser`, `seven_seg_ind`; `always @*` в
-  `seven_seg_ind`; метки generate без `g_` в `fifo`; параметры без типа
-  в `valid_ready_delay`.
+  Известные отступления: `case` без `default` в `debug_mem_copier` и
+  `packet_parser`; метки generate без `g_` в `fifo`; параметры без типа в
+  `valid_ready_delay`; две строки длиннее 100 символов в `decode_stage` и
+  `exec_stage`.
 
 ## Файлы и модули
 
