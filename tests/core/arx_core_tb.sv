@@ -13,8 +13,8 @@ module arx_core_tb;
   parameter TRACE_TIMEOUT = 10000;
 
   // See software/tests/common/test_env.h
-  localparam logic [31:0] TEST_CTRL = 32'h4000_00F0;
-  localparam logic [31:0] TEST_CONSOLE = 32'h4000_00F4;
+  localparam logic [31:0] TEST_CTRL = mem_map_pkg::TEST_CTRL;
+  localparam logic [31:0] TEST_CONSOLE = mem_map_pkg::TEST_CONSOLE;
 
   // CLOCK AND RESET
   logic            clk;
@@ -100,8 +100,8 @@ module arx_core_tb;
       .ADDR_WIDTH(32),
       .XLEN(32),
       .ID_WIDTH(4),
-      .BASES({32'h4000_0000, 32'h2000_0000, 32'h0000_0000}),
-      .MASKS({32'hf000_0000, 32'hf000_0000, 32'hf000_0000})
+      .BASES({mem_map_pkg::PERIPH_BASE, mem_map_pkg::RAM_BASE, mem_map_pkg::ROM_BASE}),
+      .MASKS({3{mem_map_pkg::REGION_MASK}})
   ) i_crossbar (
       .clk(clk),
       .rst_n(arstn),

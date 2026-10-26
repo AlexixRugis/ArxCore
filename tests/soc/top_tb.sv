@@ -5,7 +5,9 @@
 // JTAG-UART (via mem_if_to_avalon), reset, resume, then wait for TEST_CTRL.
 //
 // Plusargs: +FIRMWARE_PATH=<hex, one byte per line> +FW_SIZE=<bytes>
-module top_tb;
+module top_tb
+  import mem_map_pkg::*;
+;
 
   localparam int CLK_HALF = 10;  // 50 MHz
   localparam int BIT_TICKS = 434;  // 115200 baud (BAUD_TICK_COUNT in uart_rs232_0)
@@ -20,9 +22,6 @@ module top_tb;
   localparam logic [7:0] CMD_WRITE_DATA = 8'h05;
   localparam logic [7:0] CMD_RESET = 8'h06;
   localparam logic [7:0] CMD_GET_STATE = 8'h07;
-
-  localparam logic [31:0] TEST_CTRL = 32'h4000_00F0;
-  localparam logic [31:0] TEST_CONSOLE = 32'h4000_00F4;
 
   logic       clk = 1'b0;
   logic       arstn;
@@ -105,7 +104,8 @@ module top_tb;
 
   logic [7:0] next_id = 8'h10;
 
-  task automatic command(input logic [7:0] cmd, input logic [7:0] data[$], output logic [7:0] resp[$]);
+  task automatic command(input logic [7:0] cmd, input logic [7:0] data[$],
+                         output logic [7:0] resp[$]);
     logic [7:0] id, status, rid, len, b;
     id = next_id++;
     uart_send(cmd);
@@ -135,17 +135,18 @@ module top_tb;
   // ---------------- result monitor ----------------
 
   logic periph_wr;
-  assign periph_wr = dut.xb_slv_req[2].valid && dut.xb_slv_req[2].ready && dut.xb_slv_req[2].we;
+  assign periph_wr = dut.xb_slv_req[SLV_PERIPH].valid && dut.xb_slv_req[SLV_PERIPH].ready &&
+                     dut.xb_slv_req[SLV_PERIPH].we;
 
-  logic   test_done = 1'b0;
+  logic test_done = 1'b0;
   logic [31:0] test_result;
 
   always @(posedge clk) begin
     if (arstn && periph_wr) begin
-      if (dut.xb_slv_req[2].addr == TEST_CONSOLE) begin
-        $write("%c", dut.xb_slv_req[2].wdata[7:0]);
-      end else if (dut.xb_slv_req[2].addr == TEST_CTRL) begin
-        test_result <= dut.xb_slv_req[2].wdata;
+      if (dut.xb_slv_req[SLV_PERIPH].addr == TEST_CONSOLE) begin
+        $write("%c", dut.xb_slv_req[SLV_PERIPH].wdata[7:0]);
+      end else if (dut.xb_slv_req[SLV_PERIPH].addr == TEST_CTRL) begin
+        test_result <= dut.xb_slv_req[SLV_PERIPH].wdata;
         test_done   <= 1'b1;
       end
     end
@@ -153,8 +154,9 @@ module top_tb;
 
   // bytes received with the UART error flag
   always @(posedge clk) begin
-    if (dut.from_uart_valid && dut.from_uart_ready && dut.from_uart_error)
-      fail($sformatf("UART RX error flag on byte 0x%02h", dut.from_uart_data));
+    if (dut.i_debug_uart.from_uart_valid && dut.i_debug_uart.from_uart_ready &&
+        dut.i_debug_uart.from_uart_error)
+      fail($sformatf("UART RX error flag on byte 0x%02h", dut.i_debug_uart.from_uart_data));
   end
 
   initial begin
@@ -162,10 +164,13 @@ module top_tb;
     if (!$value$plusargs("TIMEOUT_CYCLES=%d", timeout_cycles)) timeout_cycles = TIMEOUT_CYCLES;
     repeat (timeout_cycles) @(posedge clk);
     $display("SOC TEST TIMEOUT");
-    $display("  debug: state=%s parser=%s ptr=%0d len=%0d prog_copier=%s ptr=%0d",
-             dut.i_debug_module.cur_state.name(), dut.i_debug_module.i_packet_parser.cur_state.name(),
-             dut.i_debug_module.i_packet_parser.data_ptr, dut.i_debug_module.i_packet_parser.res_len,
-             dut.i_debug_module.i_prog_mem_copier.cur_state.name(), dut.i_debug_module.i_prog_mem_copier.data_ptr);
+    $display("  debug: state=%s parser=%s ptr=%0d len=%0d copier=%s ptr=%0d",
+             dut.i_debug_uart.i_debug_module.cur_state.name(),
+             dut.i_debug_uart.i_debug_module.i_packet_parser.cur_state.name(),
+             dut.i_debug_uart.i_debug_module.i_packet_parser.data_ptr,
+             dut.i_debug_uart.i_debug_module.i_packet_parser.res_len,
+             dut.i_debug_uart.i_debug_module.i_mem_copier.cur_state.name(),
+             dut.i_debug_uart.i_debug_module.i_mem_copier.data_ptr);
     $finish;
   end
 
@@ -196,7 +201,7 @@ module top_tb;
 
     $display("[2] WRITE_PROG %0d bytes", fw_size);
     for (int off = 0; off < fw_size; off += CHUNK) begin
-      n = (fw_size - off < CHUNK) ? fw_size - off : CHUNK;
+      n   = (fw_size - off < CHUNK) ? fw_size - off : CHUNK;
       req = {};
       push_addr(req, off);
       for (int i = 0; i < n; i++) req.push_back(fw[off+i]);
@@ -204,18 +209,23 @@ module top_tb;
     end
 
     $display("[3] READ_PROG back");
-    n = (fw_size < 64) ? fw_size : 64;
+    n   = (fw_size < 64) ? fw_size : 64;
     req = {};
     push_addr(req, 0);
     req.push_back(8'(n));
     command(CMD_READ_PROG, req, resp);
     if (resp.size() != n) fail($sformatf("READ_PROG: %0d bytes, expected %0d", resp.size(), n));
-    foreach (resp[i]) if (resp[i] !== fw[i]) fail($sformatf("READ_PROG[%0d] = %02h, expected %02h", i, resp[i], fw[i]));
+    foreach (resp[i])
+    if (resp[i] !== fw[i])
+      fail($sformatf("READ_PROG[%0d] = %02h, expected %02h", i, resp[i], fw[i]));
 
     $display("[4] WRITE_DATA / READ_DATA RAM");
     req = {};
     push_addr(req, 32'h2001_0000);
-    req.push_back(8'hde); req.push_back(8'had); req.push_back(8'hbe); req.push_back(8'hef);
+    req.push_back(8'hde);
+    req.push_back(8'had);
+    req.push_back(8'hbe);
+    req.push_back(8'hef);
     command(CMD_WRITE_DATA, req, resp);
     req = {};
     push_addr(req, 32'h2001_0000);

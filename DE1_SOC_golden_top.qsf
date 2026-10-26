@@ -837,6 +837,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE src/bus/mem_if_to_avalon.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/periph/timer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/periph/peripherals.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/periph/seven_seg_ind.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/periph/hex_display.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/mem/rom_slave.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/mem/ram_slave.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/valid_ready_delay.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/reset_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/byte_to_word_addr.sv
@@ -845,6 +848,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/packet_buffer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/debug_mem_copier.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/req_ack_to_mem_if.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/debug_module.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/debug_module/debug_uart.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/top.sv
 set_global_assignment -name QIP_FILE jtag_uart/synthesis/jtag_uart.qip
 set_global_assignment -name SIP_FILE jtag_uart/simulation/jtag_uart.sip

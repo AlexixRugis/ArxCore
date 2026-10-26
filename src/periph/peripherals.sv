@@ -1,4 +1,7 @@
-module peripherals (
+// Peripheral registers: out_1 (rw) and timer (ro); offsets in mem_map_pkg.
+module peripherals
+  import mem_map_pkg::*;
+(
     input logic clk,
     input logic arstn,
 
@@ -12,6 +15,7 @@ module peripherals (
   logic [3:0] write_mask;
   logic write_en;
 
+  logic [REGION_OFS_W-1:0] offset;
   logic [31:0] out_data_ff;
   logic [31:0] timer_value;
 
@@ -36,24 +40,22 @@ module peripherals (
       .value(timer_value)
   );
 
+  assign offset = address[REGION_OFS_W-1:0];
+
   always_ff @(posedge clk) begin
-    case (address[27:0])
-      28'd0:   out_data_ff <= out_1;
-      28'd4:   out_data_ff <= timer_value;
-      default: out_data_ff <= '0;
+    case (offset)
+      PERIPH_OUT_1_OFS: out_data_ff <= out_1;
+      PERIPH_TIMER_OFS: out_data_ff <= timer_value;
+      default:          out_data_ff <= '0;
     endcase
   end
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       out_1 <= 32'b0;
-    end else begin
-      // TODO: make address calc more clean
-      if (write_en & (address[27:0] == 28'b0)) begin
-        if (write_mask[0]) out_1[7:0] <= data[7:0];
-        if (write_mask[1]) out_1[15:8] <= data[15:8];
-        if (write_mask[2]) out_1[23:16] <= data[23:16];
-        if (write_mask[3]) out_1[31:24] <= data[31:24];
+    end else if (write_en & (offset == PERIPH_OUT_1_OFS)) begin
+      for (int i = 0; i < 4; i++) begin
+        if (write_mask[i]) out_1[i*8+:8] <= data[i*8+:8];
       end
     end
   end

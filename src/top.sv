@@ -1,12 +1,11 @@
-// ArxCore SoC for DE1-SoC.
+// ArxCore SoC for DE1-SoC. Memory map and slave indices: mem_map_pkg.
 // Crossbar 3 x 4:
-//   masters: 0 - core fetch, 1 - core data, 2 - debug_module (UART)
-//   slaves:  0 - ROM         0x0000_0000 (256 KB, port B)
-//            1 - RAM         0x2000_0000 (128 KB)
-//            2 - peripherals 0x4000_0000 (out_1, timer)
-//            3 - JTAG-UART 0x6000_0000 (Avalon, Platform Designer)
+//   masters: 0 - core fetch, 1 - core data, 2 - UART debugger
+//   slaves:  ROM, RAM, peripherals (out_1, timer), JTAG-UART (Avalon)
 //   other addresses - crossbar error slave
-module top (
+module top
+  import mem_map_pkg::*;
+(
     input logic clk_50_mhz,
     input logic arstn,
 
@@ -44,22 +43,21 @@ module top (
   // CROSSBAR
 
   localparam int unsigned XB_M = 3;
-  localparam int unsigned XB_N = 4;
 
   mem_req_if xb_mst_req[XB_M] ();
   mem_resp_if xb_mst_resp[XB_M] ();
-  mem_req_if xb_slv_req[XB_N] ();
-  mem_resp_if xb_slv_resp[XB_N] ();
+  mem_req_if xb_slv_req[NUM_SLAVES] ();
+  mem_resp_if xb_slv_resp[NUM_SLAVES] ();
 
   crossbar #(
       .M(XB_M),
-      .N(XB_N),
+      .N(NUM_SLAVES),
       .MAX_OUT(4),
       .ADDR_WIDTH(32),
       .XLEN(32),
       .ID_WIDTH(4),
-      .BASES({32'h6000_0000, 32'h4000_0000, 32'h2000_0000, 32'h0000_0000}),
-      .MASKS({32'hf000_0000, 32'hf000_0000, 32'hf000_0000, 32'hf000_0000})
+      .BASES({JTAG_UART_BASE, PERIPH_BASE, RAM_BASE, ROM_BASE}),
+      .MASKS({REGION_MASK, REGION_MASK, REGION_MASK, REGION_MASK})
   ) i_crossbar (
       .clk(clk_50_mhz),
       .rst_n(arstn),
@@ -71,7 +69,7 @@ module top (
 
   // -----------
 
-  // CORE
+  // CORE (masters 0, 1)
 
   mem_req_if core_ireq ();
   mem_resp_if core_iresp ();
@@ -116,92 +114,69 @@ module top (
 
   // -----------
 
-  // ROM (slave 0)
+  // UART DEBUGGER (master 2)
 
-  logic [31:0] rom_addr;
-  logic [31:0] rom_wdata;
-  logic        rom_we;
-  logic [ 3:0] rom_be;
+  logic halt_req_debug;
+  logic resume_req_debug;
+
+  assign halt_req   = halt_req_debug | ~btnn[1];
+  assign resume_req = resume_req_debug | ~btnn[2];
+
+  debug_uart i_debug_uart (
+      .clk  (clk_50_mhz),
+      .arstn(arstn),
+
+      .uart_rx(uart_rx),
+      .uart_tx(uart_tx),
+
+      .halt_req  (halt_req_debug),
+      .resume_req(resume_req_debug),
+      .is_halted (halted),
+
+      .mem_req (xb_mst_req[2]),
+      .mem_resp(xb_mst_resp[2]),
+
+      .soft_reset_n(soft_reset_n)
+  );
+
+  // -----------
+
+  // MEMORY
+
   logic [31:0] rom_rdata;
 
-  simple_dev_port i_rom_port (
-      .clk(clk_50_mhz),
-      .arstn(arstn),
-      .req(xb_slv_req[0]),
-      .resp(xb_slv_resp[0]),
-      .dev_addr_o(rom_addr),
-      .dev_wdata_o(rom_wdata),
-      .dev_we_o(rom_we),
-      .dev_be_o(rom_be),
-      .dev_rdata_i(rom_rdata)
+  rom_slave i_rom (
+      .clk        (clk_50_mhz),
+      .arstn      (arstn),
+      .req        (xb_slv_req[SLV_ROM]),
+      .resp       (xb_slv_resp[SLV_ROM]),
+      .dbg_rdata_o(rom_rdata)
   );
 
-  // Port A is unused: it has no byte enable for debugger writes
-  rom i_rom (
-      .clock_a(clk_50_mhz),
-      .clock_b(clk_50_mhz),
-      .address_a('0),
-      .data_a('0),
-      .q_a(),
-      .enable_a(1'b0),
-      .wren_a(1'b0),
-      .address_b(rom_addr[17:2]),
-      .data_b(rom_wdata),
-      .q_b(rom_rdata),
-      .enable_b(1'b1),
-      .wren_b(rom_we),
-      .byteena_b(rom_be)
+  ram_slave i_ram (
+      .clk  (clk_50_mhz),
+      .arstn(arstn),
+      .req  (xb_slv_req[SLV_RAM]),
+      .resp (xb_slv_resp[SLV_RAM])
   );
 
   // -----------
 
-  // RAM (slave 1)
-
-  logic [31:0] ram_addr;
-  logic [31:0] ram_wdata;
-  logic        ram_we;
-  logic [ 3:0] ram_be;
-  logic [31:0] ram_rdata;
-
-  simple_dev_port i_ram_port (
-      .clk(clk_50_mhz),
-      .arstn(arstn),
-      .req(xb_slv_req[1]),
-      .resp(xb_slv_resp[1]),
-      .dev_addr_o(ram_addr),
-      .dev_wdata_o(ram_wdata),
-      .dev_we_o(ram_we),
-      .dev_be_o(ram_be),
-      .dev_rdata_i(ram_rdata)
-  );
-
-  ram i_ram (
-      .clock(clk_50_mhz),
-      .clken(1'b1),
-      .address(ram_addr[16:2]),
-      .data(ram_wdata),
-      .wren(ram_we),
-      .byteena(ram_be),
-      .q(ram_rdata)
-  );
-
-  // -----------
-
-  // PERIPHERALS (slave 2)
+  // PERIPHERALS
 
   logic [31:0] out_1;
 
   peripherals i_periph (
       .clk  (clk_50_mhz),
       .arstn(arstn),
-      .req  (xb_slv_req[2]),
-      .resp (xb_slv_resp[2]),
+      .req  (xb_slv_req[SLV_PERIPH]),
+      .resp (xb_slv_resp[SLV_PERIPH]),
       .out_1(out_1)
   );
 
   // -----------
 
-  // JTAG-UART (slave 3)
+  // JTAG-UART (Platform Designer system behind an Avalon bridge)
 
   logic [29:0] jtag_uart_address;
   logic [ 3:0] jtag_uart_byte_enable;
@@ -215,8 +190,8 @@ module top (
   mem_if_to_avalon i_jtag_uart_port (
       .clk(clk_50_mhz),
       .arstn(arstn),
-      .req(xb_slv_req[3]),
-      .resp(xb_slv_resp[3]),
+      .req(xb_slv_req[SLV_JTAG_UART]),
+      .resp(xb_slv_resp[SLV_JTAG_UART]),
       .avalon_address(jtag_uart_address),
       .avalon_byte_enable(jtag_uart_byte_enable),
       .avalon_read(jtag_uart_read),
@@ -241,80 +216,11 @@ module top (
 
   // -----------
 
-  // DEBUG MODULE (master 2, UART)
-
-  logic halt_req_debug_mod;
-  logic resume_req_debug_mod;
-
-  assign halt_req   = halt_req_debug_mod | ~btnn[1];
-  assign resume_req = resume_req_debug_mod | ~btnn[2];
-
-  logic [7:0] from_uart_data;
-  logic       from_uart_valid;
-  logic       from_uart_ready;
-  logic       from_uart_error;
-  logic [7:0] to_uart_data;
-  logic       to_uart_ready;
-  logic       to_uart_valid;
-
-  uart i_uart (
-      .clk_clk(clk_50_mhz),
-      .reset_reset_n(arstn),
-      .rs232_0_from_uart_ready(from_uart_ready),
-      .rs232_0_from_uart_data(from_uart_data),
-      .rs232_0_from_uart_valid(from_uart_valid),
-      .rs232_0_from_uart_error(from_uart_error),
-      .rs232_0_to_uart_data(to_uart_data),
-      .rs232_0_to_uart_error(1'b0),
-      .rs232_0_to_uart_valid(to_uart_valid),
-      .rs232_0_to_uart_ready(to_uart_ready),
-      .rs232_0_UART_RXD(uart_rx),
-      .rs232_0_UART_TXD(uart_tx)
-  );
-
-  logic to_uart_ready_delay;
-  logic to_uart_valid_delay;
-
-  valid_ready_delay #(
-      .NUM_TICKS(6000)
-  ) i_uart_tx_delay (
-      .clk(clk_50_mhz),
-      .arstn(arstn),
-      .slave_ready(to_uart_ready),
-      .slave_valid(to_uart_valid),
-      .master_ready(to_uart_ready_delay),
-      .master_valid(to_uart_valid_delay)
-  );
-
-  debug_module i_debug_module (
-      .clk  (clk_50_mhz),
-      .arstn(arstn),
-
-      .input_valid(from_uart_valid),
-      .input_ready(from_uart_ready),
-      .input_error(from_uart_error),
-      .input_byte (from_uart_data),
-
-      .send_byte (to_uart_data),
-      .send_valid(to_uart_valid_delay),
-      .send_ready(to_uart_ready_delay),
-
-      .halt_req  (halt_req_debug_mod),
-      .resume_req(resume_req_debug_mod),
-      .is_halted (halted),
-
-      .mem_req (xb_mst_req[2]),
-      .mem_resp(xb_mst_resp[2]),
-
-      .soft_reset_n(soft_reset_n)
-  );
-
-  // -----------
-
   // INDICATION
   // sw[2:0]: 000 out_1, 001..011 x1..x3, 100 fetch PC, 101 ROM data
 
   logic [31:0] digit;
+  logic [ 6:0] hex   [4];
 
   always_comb begin
     case (sw[2:0])
@@ -328,22 +234,17 @@ module top (
     endcase
   end
 
-  seven_seg_ind ind_0 (
-      .digit(digit[3:0]),
-      .out  (hex_0)
+  hex_display #(
+      .NUM_DIGITS(4)
+  ) i_hex_display (
+      .value(digit[15:0]),
+      .hex  (hex)
   );
-  seven_seg_ind ind_1 (
-      .digit(digit[7:4]),
-      .out  (hex_1)
-  );
-  seven_seg_ind ind_2 (
-      .digit(digit[11:8]),
-      .out  (hex_2)
-  );
-  seven_seg_ind ind_3 (
-      .digit(digit[15:12]),
-      .out  (hex_3)
-  );
+
+  assign hex_0       = hex[0];
+  assign hex_1       = hex[1];
+  assign hex_2       = hex[2];
+  assign hex_3       = hex[3];
 
   assign led_clk     = 1'b0;
   assign led_state_0 = sw[3];

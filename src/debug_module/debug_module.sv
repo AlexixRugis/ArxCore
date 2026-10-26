@@ -89,19 +89,12 @@ module debug_module #(
       .send_ack(out_send_ack)
   );
 
-  // Commands run one at a time, so the prog/data copiers share one port
-  logic [31:0] prog_addr;
-  logic [31:0] prog_write_data;
-  logic        prog_wr_en;
-  logic [ 3:0] prog_wr_mask;
-  logic        prog_req;
-
-  logic [31:0] data_addr;
-  logic [31:0] data_write_data;
-  logic        data_wr_en;
-  logic [ 3:0] data_wr_mask;
-  logic        data_req;
-
+  // *_PROG and *_DATA use absolute addresses, so both pairs share one copier
+  logic [31:0] mem_addr;
+  logic [31:0] mem_wdata;
+  logic        mem_we;
+  logic [ 3:0] mem_be;
+  logic        mem_req_vld;
   logic        mem_ack;
   logic [31:0] mem_rdata;
 
@@ -109,131 +102,62 @@ module debug_module #(
       .clk  (clk),
       .arstn(arstn),
 
-      .req_i  (prog_req | data_req),
+      .req_i  (mem_req_vld),
       .ack_o  (mem_ack),
-      .addr_i (prog_req ? prog_addr : data_addr),
-      .we_i   (prog_req ? prog_wr_en : data_wr_en),
-      .be_i   (prog_req ? prog_wr_mask : data_wr_mask),
-      .wdata_i(prog_req ? prog_write_data : data_write_data),
+      .addr_i (mem_addr),
+      .we_i   (mem_we),
+      .be_i   (mem_be),
+      .wdata_i(mem_wdata),
       .rdata_o(mem_rdata),
 
       .mem_req (mem_req),
       .mem_resp(mem_resp)
   );
 
-  logic       prog_mem_copy_req;
-  logic       prog_mem_copy_write;
-  logic       prog_mem_copy_ready;
-  logic [7:0] prog_mem_read_len;
+  logic       copy_req;
+  logic       copy_write;
+  logic       copy_ready;
+  logic [7:0] copy_read_len;
 
-  logic [7:0] prog_mem_in_data_addr;
-  logic       prog_mem_in_data_re;
+  logic [7:0] copy_out_payload;
+  logic [7:0] copy_out_payload_addr;
+  logic       copy_out_payload_we;
 
-  logic [7:0] prog_mem_out_payload;
-  logic [7:0] prog_mem_out_payload_addr;
-  logic       prog_mem_out_payload_we;
-
-  debug_mem_copier i_prog_mem_copier (
+  debug_mem_copier i_mem_copier (
       .clk  (clk),
       .arstn(arstn),
 
-      .copy_req  (prog_mem_copy_req),
-      .copy_write(prog_mem_copy_write),
-      .copy_ready(prog_mem_copy_ready),
+      .copy_req  (copy_req),
+      .copy_write(copy_write),
+      .copy_ready(copy_ready),
 
       .inp_packet_len(inp_packet_len),
       .inp_packet_data(inp_packet_data),
-      .inp_packet_data_addr(prog_mem_in_data_addr),
-      .inp_packet_re(prog_mem_in_data_re),
+      .inp_packet_data_addr(inp_packet_data_addr),
+      .inp_packet_re(inp_packet_data_re),
 
-      .out_packet_data(prog_mem_out_payload),
-      .out_packet_data_addr(prog_mem_out_payload_addr),
-      .out_packet_we(prog_mem_out_payload_we),
+      .out_packet_data(copy_out_payload),
+      .out_packet_data_addr(copy_out_payload_addr),
+      .out_packet_we(copy_out_payload_we),
 
-      .data_addr(prog_addr),
-      .data_write_data(prog_write_data),
-      .data_wr_en(prog_wr_en),
-      .data_wr_mask(prog_wr_mask),
-      .data_req(prog_req),
+      .data_addr(mem_addr),
+      .data_write_data(mem_wdata),
+      .data_wr_en(mem_we),
+      .data_wr_mask(mem_be),
+      .data_req(mem_req_vld),
       .data_data(mem_rdata),
       .data_ack(mem_ack),
 
-      .read_len(prog_mem_read_len)
+      .read_len(copy_read_len)
   );
 
-  logic       data_mem_copy_req;
-  logic       data_mem_copy_write;
-  logic       data_mem_copy_ready;
-  logic [7:0] data_mem_read_len;
-
-  logic [7:0] data_mem_in_data_addr;
-  logic       data_mem_in_data_re;
-
-  logic [7:0] data_mem_out_payload;
-  logic [7:0] data_mem_out_payload_addr;
-  logic       data_mem_out_payload_we;
-
+  // Payload comes from the copier (reads) or from GET_STATE
   logic [7:0] state_out_payload;
-  logic [7:0] state_out_payload_addr;
   logic       state_out_payload_we;
 
-  debug_mem_copier i_data_mem_copier (
-      .clk  (clk),
-      .arstn(arstn),
-
-      .copy_req  (data_mem_copy_req),
-      .copy_write(data_mem_copy_write),
-      .copy_ready(data_mem_copy_ready),
-
-      .inp_packet_len(inp_packet_len),
-      .inp_packet_data(inp_packet_data),
-      .inp_packet_data_addr(data_mem_in_data_addr),
-      .inp_packet_re(data_mem_in_data_re),
-
-      .out_packet_data(data_mem_out_payload),
-      .out_packet_data_addr(data_mem_out_payload_addr),
-      .out_packet_we(data_mem_out_payload_we),
-
-      .data_addr(data_addr),
-      .data_write_data(data_write_data),
-      .data_wr_en(data_wr_en),
-      .data_wr_mask(data_wr_mask),
-      .data_req(data_req),
-      .data_data(mem_rdata),
-      .data_ack(mem_ack),
-
-      .read_len(data_mem_read_len)
-  );
-
-  always_comb begin
-    out_payload = 'x;
-    out_payload_addr = 'x;
-    out_payload_we = 1'b0;
-    inp_packet_data_addr = 'x;
-    inp_packet_data_re = 1'b0;
-
-    if (prog_mem_out_payload_we) begin
-      out_payload = prog_mem_out_payload;
-      out_payload_addr = prog_mem_out_payload_addr;
-      out_payload_we = 1'b1;
-    end else if (data_mem_out_payload_we) begin
-      out_payload = data_mem_out_payload;
-      out_payload_addr = data_mem_out_payload_addr;
-      out_payload_we = 1'b1;
-    end else if (state_out_payload_we) begin
-      out_payload = state_out_payload;
-      out_payload_addr = state_out_payload_addr;
-      out_payload_we = 1'b1;
-    end
-
-    if (prog_mem_in_data_re) begin
-      inp_packet_data_addr = prog_mem_in_data_addr;
-      inp_packet_data_re   = 1'b1;
-    end else if (data_mem_in_data_re) begin
-      inp_packet_data_addr = data_mem_in_data_addr;
-      inp_packet_data_re   = 1'b1;
-    end
-  end
+  assign out_payload_we   = copy_out_payload_we | state_out_payload_we;
+  assign out_payload      = copy_out_payload_we ? copy_out_payload : state_out_payload;
+  assign out_payload_addr = copy_out_payload_we ? copy_out_payload_addr : 8'h00;
 
   logic soft_reset_req;
   logic soft_reset_ack;
@@ -267,10 +191,8 @@ module debug_module #(
     S_WAIT_TIMEOUT,
     S_CMD_HALT,
     S_CMD_RESUME,
-    S_CMD_READ_PROG,
-    S_CMD_WRITE_PROG,
-    S_CMD_READ_DATA,
-    S_CMD_WRITE_DATA,
+    S_CMD_READ_MEM,
+    S_CMD_WRITE_MEM,
     S_CMD_RESET,
     S_CMD_STATE,
     S_ERROR_PARITY,
@@ -281,6 +203,14 @@ module debug_module #(
 
   state_e cur_state, next_state;
 
+  // Response header {status, id, len} is written in every command state
+  logic resp_we;
+
+  assign out_id        = inp_packet_id;
+  assign out_status_we = resp_we;
+  assign out_id_we     = resp_we;
+  assign out_len_we    = resp_we;
+
   always_comb begin
     next_state = cur_state;
     out_send_req = 1'b0;
@@ -288,24 +218,16 @@ module debug_module #(
 
     halt_req = 1'b0;
     resume_req = 1'b0;
-
-    out_status = 'x;
-    out_status_we = 1'b0;
-    out_id = 'x;
-    out_id_we = 1'b0;
-    out_len = 'x;
-    out_len_we = 1'b0;
-
-    prog_mem_copy_req = 1'b0;
-    prog_mem_copy_write = 'x;
-
-    data_mem_copy_req = 1'b0;
-    data_mem_copy_write = 'x;
-
     soft_reset_req = 1'b0;
 
-    state_out_payload = 'x;
-    state_out_payload_addr = 'x;
+    resp_we = 1'b0;
+    out_status = STATUS_OK;
+    out_len = '0;
+
+    copy_req = 1'b0;
+    copy_write = 1'b0;
+
+    state_out_payload = {7'b0, is_halted};
     state_out_payload_we = 1'b0;
 
     unique case (cur_state)
@@ -317,20 +239,12 @@ module debug_module #(
             case (inp_packet_cmd)
               CMD_HALT: next_state = S_CMD_HALT;
               CMD_RESUME: next_state = S_CMD_RESUME;
-              CMD_READ_PROG: begin
-                if (inp_packet_len >= 8'h05) next_state = S_CMD_READ_PROG;
+              CMD_READ_PROG, CMD_READ_DATA: begin
+                if (inp_packet_len >= 8'h05) next_state = S_CMD_READ_MEM;
                 else next_state = S_ERROR_ARGS;
               end
-              CMD_WRITE_PROG: begin
-                if (inp_packet_len >= 8'h04) next_state = S_CMD_WRITE_PROG;
-                else next_state = S_ERROR_ARGS;
-              end
-              CMD_READ_DATA: begin
-                if (inp_packet_len >= 8'h05) next_state = S_CMD_READ_DATA;
-                else next_state = S_ERROR_ARGS;
-              end
-              CMD_WRITE_DATA: begin
-                if (inp_packet_len >= 8'h04) next_state = S_CMD_WRITE_DATA;
+              CMD_WRITE_PROG, CMD_WRITE_DATA: begin
+                if (inp_packet_len >= 8'h04) next_state = S_CMD_WRITE_MEM;
                 else next_state = S_ERROR_ARGS;
               end
               CMD_RESET: next_state = S_CMD_RESET;
@@ -342,138 +256,50 @@ module debug_module #(
       end
       S_CMD_HALT: begin
         halt_req = 1'b1;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
-
-        if (is_halted) begin
-          next_state = S_WAIT_SEND;
-        end
+        resp_we  = 1'b1;
+        if (is_halted) next_state = S_WAIT_SEND;
       end
       S_CMD_RESUME: begin
         resume_req = 1'b1;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
-
-        if (~is_halted) begin
-          next_state = S_WAIT_SEND;
-        end
+        resp_we    = 1'b1;
+        if (~is_halted) next_state = S_WAIT_SEND;
       end
       S_CMD_RESET: begin
         soft_reset_req = 1'b1;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
-
-        if (soft_reset_ack) begin
-          next_state = S_WAIT_SEND;
-        end
+        resp_we        = 1'b1;
+        if (soft_reset_ack) next_state = S_WAIT_SEND;
       end
       S_CMD_STATE: begin
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
+        resp_we = 1'b1;
         out_len = 8'h01;
-        out_len_we = 1'b1;
-
-        state_out_payload_addr = 8'b0;
-        state_out_payload = {7'b0, is_halted};
         state_out_payload_we = 1'b1;
-
         next_state = S_WAIT_SEND;
       end
-      S_CMD_READ_PROG: begin
-        prog_mem_copy_req = 1'b1;
-        prog_mem_copy_write = 1'b0;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = prog_mem_read_len;
-        out_len_we = 1'b1;
-
-        if (prog_mem_copy_ready) begin
-          next_state = S_WAIT_SEND;
-        end
+      S_CMD_READ_MEM: begin
+        copy_req = 1'b1;
+        resp_we  = 1'b1;
+        out_len  = copy_read_len;
+        if (copy_ready) next_state = S_WAIT_SEND;
       end
-      S_CMD_WRITE_PROG: begin
-        prog_mem_copy_req = 1'b1;
-        prog_mem_copy_write = 1'b1;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
-
-        if (prog_mem_copy_ready) begin
-          next_state = S_WAIT_SEND;
-        end
-      end
-      S_CMD_READ_DATA: begin
-        data_mem_copy_req = 1'b1;
-        data_mem_copy_write = 1'b0;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = data_mem_read_len;
-        out_len_we = 1'b1;
-
-        if (data_mem_copy_ready) begin
-          next_state = S_WAIT_SEND;
-        end
-      end
-      S_CMD_WRITE_DATA: begin
-        data_mem_copy_req = 1'b1;
-        data_mem_copy_write = 1'b1;
-        out_status = STATUS_OK;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
-
-        if (data_mem_copy_ready) begin
-          next_state = S_WAIT_SEND;
-        end
+      S_CMD_WRITE_MEM: begin
+        copy_req   = 1'b1;
+        copy_write = 1'b1;
+        resp_we    = 1'b1;
+        if (copy_ready) next_state = S_WAIT_SEND;
       end
       S_ERROR_PARITY: begin
+        resp_we    = 1'b1;
         out_status = STATUS_ERROR_PARITY;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
         next_state = S_WAIT_SEND;
       end
       S_ERROR_ARGS: begin
+        resp_we    = 1'b1;
         out_status = STATUS_ERROR_ARGS;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
         next_state = S_WAIT_SEND;
       end
       S_ERROR_CMD: begin
+        resp_we    = 1'b1;
         out_status = STATUS_ERROR_CMD;
-        out_status_we = 1'b1;
-        out_id = inp_packet_id;
-        out_id_we = 1'b1;
-        out_len = '0;
-        out_len_we = 1'b1;
         next_state = S_WAIT_SEND;
       end
       S_WAIT_SEND: begin

@@ -1,5 +1,5 @@
 module valid_ready_delay #(
-    parameter NUM_TICKS = 10
+    parameter int unsigned NUM_TICKS = 10
 ) (
     input logic clk,
     input logic arstn,
