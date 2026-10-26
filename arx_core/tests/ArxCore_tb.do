@@ -5,15 +5,7 @@ while {$argc > 0} {
     shift
 }
 
-vlib work
-vlog -lint -sv -work work -suppress 13314 \
--F ../src/files.f \
-../../src/crossbar/mem_map_pkg.sv \
-../../src/crossbar/crossbar.sv \
-../../src/Timer.sv \
-../../src/simple_dev_port.sv \
-../../src/peripherals.sv \
-./ArxCore_tb.sv
+do compile.do
 vsim -voptargs=+acc -L work ArxCore_tb {*}$plusargs_list
 add wave -r /ArxCore_tb/*       
 

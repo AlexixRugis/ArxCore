@@ -9,8 +9,12 @@ module ArxCore_tb;
   parameter XLEN = 32;
   parameter INSN_WIDTH = 32;
   parameter CLK_PERIOD = 10;  // ns
-  parameter TIMEOUT = 100000;
+  parameter TIMEOUT_CYCLES = 200000;  // переопределяется +TIMEOUT_CYCLES=<n>
   parameter TRACE_TIMEOUT = 10000;
+
+  // Регистры тестового окружения (см. software/tests/common/test_env.h)
+  localparam logic [31:0] TEST_CTRL = 32'h4000_00F0;
+  localparam logic [31:0] TEST_CONSOLE = 32'h4000_00F4;
 
   // CLOCK AND RESET
   logic            clk;
@@ -26,37 +30,45 @@ module ArxCore_tb;
     end
   end
 
-  string output_str;
   initial begin
-
     arstn <= 1'b0;
     repeat (10) @(posedge clk);
     arstn <= 1'b1;
 
-    $monitor(out_1);
-    wait (out_1 == 32'd16);
-
-    output_str = "";
-
-    for (int i = 0; i < 5; i = i + 1) begin
-      output_str = {
-        output_str,
-        string'(memory[(32'h6F4>>2)+i][7:0]),
-        string'(memory[(32'h6F4>>2)+i][15:8]),
-        string'(memory[(32'h6F4>>2)+i][23:16]),
-        string'(memory[(32'h6F4>>2)+i][31:24])
-      };
-    end
-
-    $display("%s", output_str);
-
-    $finish();
+    $monitor("OUT: %0d (0x%08h)", out_1, out_1);
   end
 
   initial begin
-    #(TIMEOUT);
-    $error("TIMEOUT");
-    $stop();
+    int timeout_cycles;
+
+    if (!$value$plusargs("TIMEOUT_CYCLES=%d", timeout_cycles)) timeout_cycles = TIMEOUT_CYCLES;
+
+    repeat (timeout_cycles) @(posedge clk);
+    $display("TEST TIMEOUT: no result after %0d cycles", timeout_cycles);
+    $finish();
+  end
+
+  // -----------
+
+  // TEST MONITOR: запись программы в TEST_CTRL завершает симуляцию,
+  // запись в TEST_CONSOLE печатает символ.
+
+  logic periph_wr;
+  assign periph_wr = xb_slv_req[2].valid && xb_slv_req[2].ready && xb_slv_req[2].we;
+
+  always_ff @(posedge clk) begin
+    if (arstn && periph_wr) begin
+      if (xb_slv_req[2].addr == TEST_CONSOLE) begin
+        $write("%c", xb_slv_req[2].wdata[7:0]);
+      end else if (xb_slv_req[2].addr == TEST_CTRL) begin
+        if (xb_slv_req[2].wdata == 32'd1) begin
+          $display("TEST PASSED");
+        end else begin
+          $display("TEST FAILED: check %0d", xb_slv_req[2].wdata >> 1);
+        end
+        $finish();
+      end
+    end
   end
 
   // -----------
@@ -106,6 +118,9 @@ module ArxCore_tb;
       .req(xb_slv_req[0]),
       .resp(xb_slv_resp[0]),
       .dev_addr_o(rom_addr),
+      .dev_wdata_o(),
+      .dev_we_o(),
+      .dev_be_o(),
       .dev_rdata_i(rom_val)
   );
 
@@ -137,6 +152,8 @@ module ArxCore_tb;
   logic [31:0] dbg_x5;
   logic [31:0] dbg_x6;
   logic [31:0] dbg_x7;
+  logic [31:0] dbg_x8;
+  logic [31:0] dbg_x9;
   logic [31:0] dbg_x10;
   logic [31:0] dbg_x11;
   logic [31:0] dbg_x12;
@@ -196,6 +213,8 @@ module ArxCore_tb;
       .dbg_x5(dbg_x5),
       .dbg_x6(dbg_x6),
       .dbg_x7(dbg_x7),
+      .dbg_x8(dbg_x8),
+      .dbg_x9(dbg_x9),
       .dbg_x10(dbg_x10),
       .dbg_x11(dbg_x11),
       .dbg_x12(dbg_x12),
@@ -272,9 +291,11 @@ module ArxCore_tb;
 
   // DBG
 
-  initial begin
+  initial begin : trace_block
     int fd;
     int cycle;
+
+    if ($test$plusargs("NOTRACE")) disable trace_block;
 
     fd = $fopen("trace.log", "w");
 
