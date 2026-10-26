@@ -219,15 +219,13 @@ module ArxCore (
       .clk  (clk),
       .arstn(arstn),
 
-      .valid_in(ex2mem_valid),
-      .ready_in(ex2mem_ready),
+      .up_valid_i(ex2mem_valid),
+      .up_ready_o(ex2mem_ready),
+      .up_data_i (ex2mem_data),
 
-      .data_in(ex2mem_data),
-
-      .valid_out(mem2wb_valid),
-      .ready_out(mem2wb_ready),
-
-      .data_out(mem2wb_data),
+      .down_valid_o(mem2wb_valid),
+      .down_ready_i(mem2wb_ready),
+      .down_data_o (mem2wb_data),
 
       .mem_req(ram_req),
 
