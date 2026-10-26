@@ -12,14 +12,14 @@
   `veriloghdl`.
 
   ```bash
-  verible-verilog-format --inplace arx_core/src/*.sv src/*.sv src/*/*.sv
+  verible-verilog-format --inplace $(find arx_core/src src -name "*.sv")
   ```
 
 - Lint — `verible-verilog-lint`, конфигурация в `.rules.verible_lint`
   (имена параметров в `ALL_CAPS`):
 
   ```bash
-  verible-verilog-lint --rules_config_search arx_core/src/*.sv src/*.sv src/*/*.sv
+  verible-verilog-lint --rules_config_search $(find arx_core/src src -name "*.sv")
   ```
 
   Известные отступления: `case` без `default` в `debug_mem_copier` и
@@ -35,9 +35,12 @@
   в `snake_case`. Стадии конвейера — `<имя>_stage`. Исключения: параметры и
   константы (`ALL_CAPS`), шаблонный `DE1_SOC_golden_top` и сгенерированные IP.
 - Новый файл ядра добавляется в `arx_core/src/files.f` (порядок компиляции:
-  пакеты → интерфейсы → листовые модули → `arx_core`), файл SoC — в
-  `DE1_SOC_golden_top.qsf` и в скрипты тестов, которые его компилируют
-  (`arx_core/tests/compile.do`, `tests/soc/run_test.sh`).
+  пакеты → интерфейсы → листовые модули → стадии → `arx_core`), файл SoC — в
+  `src/files.f`. Оба списка используют скрипты тестов (`vlog -F`); в
+  `DE1_SOC_golden_top.qsf` файлы перечисляются в том же порядке.
+- Раскладка: в ядре `common/` (общие блоки и интерфейсы), `units/`
+  (функциональные блоки), `stages/` (стадии); в SoC `bus/`, `periph/`,
+  `debug_module/`.
 
 ## Имена
 

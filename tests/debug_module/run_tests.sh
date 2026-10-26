@@ -7,13 +7,14 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd -P)
 repo_dir=$(cd "${script_dir}/../.." && pwd -P)
 src="${repo_dir}/src/debug_module"
 core="${repo_dir}/arx_core/src"
+common="${core}/common"
 work_dir="${script_dir}/tmp"
 
 declare -A sources=(
     [packet_parser_tb]="${src}/packet_parser.sv"
     [packet_buffer_tb]="${src}/packet_buffer.sv"
     [debug_mem_copier_tb]="${src}/debug_mem_copier.sv ${src}/byte_to_word_addr.sv"
-    [debug_module_tb]="${core}/include/arx_core_config_pkg.sv ${core}/mem_req_if.sv ${core}/mem_resp_if.sv
+    [debug_module_tb]="${core}/include/arx_core_config_pkg.sv ${common}/mem_req_if.sv ${common}/mem_resp_if.sv
         ${src}/req_ack_to_mem_if.sv ${src}/debug_module.sv ${src}/packet_buffer.sv ${src}/packet_parser.sv
         ${src}/debug_mem_copier.sv ${src}/byte_to_word_addr.sv ${src}/reset_controller.sv"
 )

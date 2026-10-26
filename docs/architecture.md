@@ -29,7 +29,7 @@ flowchart LR
 ```
 
 Все соединения память ↔ ядро ↔ отладчик идут через одну пару интерфейсов
-`mem_req_if` / `mem_resp_if` (`arx_core/src/mem_req_if.sv`, `mem_resp_if.sv`):
+`mem_req_if` / `mem_resp_if` (`arx_core/src/common/mem_req_if.sv`, `mem_resp_if.sv`):
 
 | Канал | Сигналы | Направление |
 |---|---|---|
@@ -39,7 +39,7 @@ flowchart LR
 Ответ приходит на каждый запрос, включая запись. Адрес байтовый, выровненный
 на слово; ширина доступа задаётся `be`.
 
-### Кроссбар (`src/crossbar/crossbar.sv`)
+### Кроссбар (`src/bus/crossbar.sv`)
 
 - Регион slave'а `n`: `(addr & MASKS[n]) == BASES[n]`; адрес вне карты
   обслуживает встроенный error-slave (`resp.error = 1`).

@@ -25,18 +25,7 @@ rm -rf work && vlib work >/dev/null
         "${repo}"/jtag_uart/simulation/submodules/*.v \
         "${repo}/jtag_uart/simulation/jtag_uart.v"
     vlog -work work "${repo}/rom.v" "${repo}/ram.v"
-    vlog -sv -work work -suppress 13314 -F "${repo}/arx_core/src/files.f" \
-        "${repo}/src/crossbar/mem_map_pkg.sv" \
-        "${repo}/src/crossbar/crossbar.sv" \
-        "${repo}/src/simple_dev_port.sv" \
-        "${repo}/src/mem_if_gate.sv" \
-        "${repo}/src/mem_if_to_avalon.sv" \
-        "${repo}/src/timer.sv" \
-        "${repo}/src/peripherals.sv" \
-        "${repo}/src/seven_seg_ind.sv" \
-        "${repo}/src/valid_ready_delay.sv" \
-        "${repo}"/src/debug_module/{reset_controller,byte_to_word_addr,packet_parser,packet_buffer,debug_mem_copier,req_ack_to_mem_if,debug_module}.sv \
-        "${repo}/src/top.sv" \
+    vlog -sv -work work -suppress 13314 -F "${repo}/arx_core/src/files.f" -F "${repo}/src/files.f" \
         "${script_dir}/top_tb.sv"
 } >compile.log 2>&1 || { grep -E "Error" compile.log; exit 1; }
 

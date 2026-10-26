@@ -21,11 +21,19 @@
 ## Структура
 
 ```
-arx_core/src/        ядро: стадии, ALU/MDU, регистровый файл, интерфейсы шины
-arx_core/src/files.f список исходников ядра в порядке компиляции
-arx_core/tests/      тестбенч ядра (arx_core_tb), регрессия, юнит-тесты ialu/imdu/fifo
-src/                 SoC: top, кроссбар, порты устройств, периферия, debug_module
-tests/debug_module/   юнит-тесты отладочного модуля
+arx_core/src/        ядро RISC-V
+  include/           пакеты (конфигурация, типы конвейера, коды операций)
+  common/            FIFO, контроллер стадии, интерфейсы шины mem_req_if/mem_resp_if
+  units/             ALU, MDU, регистровый файл, декодеры
+  stages/            стадии конвейера IF, ID, EX, MEM, WB
+  files.f            список исходников ядра в порядке компиляции
+src/                 SoC: top.sv и files.f (список исходников SoC)
+  bus/               кроссбар, карта памяти, порты устройств, мосты
+  periph/            периферия: таймер, регистр вывода, семисегментный индикатор
+  debug_module/      отладчик по UART: парсер пакетов, копировщик памяти, сброс
+tests/core/          тестбенч ядра (arx_core_tb) и регрессия
+tests/units/         юнит-тесты ialu, imdu, fifo
+tests/debug_module/  юнит-тесты отладочного модуля
 tests/soc/           сквозной тест всей SoC с IP Altera
 software/arx_hal/    стартовый код, syscalls, linker.ld
 software/tests/      короткие самопроверяющиеся тесты для регрессии
@@ -50,8 +58,8 @@ tools/               загрузка на плату, эталонная мод
 ## Тестирование
 
 ```bash
-arx_core/tests/run_regression.sh            # все тесты software/tests: эталон + RTL
-arx_core/tests/run_regression.sh ldst jump  # выбранные
+tests/core/run_regression.sh            # все тесты software/tests: эталон + RTL
+tests/core/run_regression.sh ldst jump  # выбранные
 tests/debug_module/run_tests.sh              # юнит-тесты debug_module
 tests/soc/run_test.sh [elf]                 # вся SoC: загрузка по UART и запуск (~30 с)
 ```
@@ -65,8 +73,8 @@ ISA (`tools/refsim.py`) и на RTL и печатает сводку с числ
 Один ELF с waveform и трассой конвейера (`trace.log`):
 
 ```bash
-arx_core/tests/run_arx_core.sh software/build_tests/ldst.elf
-tools/pipe2konata.py arx_core/tests/trace.log out.kanata --elf software/build_tests/ldst.elf
+tests/core/run_arx_core.sh software/build_tests/ldst.elf
+tools/pipe2konata.py tests/core/trace.log out.kanata --elf software/build_tests/ldst.elf
 ```
 
 ## Сборка программ

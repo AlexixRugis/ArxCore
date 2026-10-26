@@ -1,0 +1,17 @@
+bus/mem_map_pkg.sv
+bus/crossbar.sv
+bus/simple_dev_port.sv
+bus/mem_if_gate.sv
+bus/mem_if_to_avalon.sv
+periph/timer.sv
+periph/peripherals.sv
+periph/seven_seg_ind.sv
+debug_module/valid_ready_delay.sv
+debug_module/reset_controller.sv
+debug_module/byte_to_word_addr.sv
+debug_module/packet_parser.sv
+debug_module/packet_buffer.sv
+debug_module/debug_mem_copier.sv
+debug_module/req_ack_to_mem_if.sv
+debug_module/debug_module.sv
+top.sv

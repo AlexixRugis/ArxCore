@@ -4,9 +4,9 @@
 
 | Что проверяет | Команда | Время |
 |---|---|---|
-| ядро на всех тестах `software/tests` (эталон + RTL) | `arx_core/tests/run_regression.sh` | ~20 с |
-| одна программа на ядре, waveform и трасса | `arx_core/tests/run_arx_core.sh <elf>` | секунды |
-| юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `arx_core/tests` | секунды |
+| ядро на всех тестах `software/tests` (эталон + RTL) | `tests/core/run_regression.sh` | ~20 с |
+| одна программа на ядре, waveform и трасса | `tests/core/run_arx_core.sh <elf>` | секунды |
+| юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `tests/units` | секунды |
 | debug_module | `tests/debug_module/run_tests.sh` | секунды |
 | вся SoC с IP Altera, загрузка по UART | `tests/soc/run_test.sh [elf]` | ~30 с |
 | сборка под FPGA, тайминг | `quartus_map` / `quartus_fit` / `quartus_sta` | ~3 мин |
@@ -32,16 +32,16 @@
 ## Регрессия ядра
 
 ```bash
-arx_core/tests/run_regression.sh                 # все тесты
-arx_core/tests/run_regression.sh ldst jump       # выбранные (имя ELF без .elf)
-arx_core/tests/run_regression.sh --no-ref        # без эталонной модели
-arx_core/tests/run_regression.sh --timeout 500000 c_algo   # таймаут в тактах
+tests/core/run_regression.sh                 # все тесты
+tests/core/run_regression.sh ldst jump       # выбранные (имя ELF без .elf)
+tests/core/run_regression.sh --no-ref        # без эталонной модели
+tests/core/run_regression.sh --timeout 500000 c_algo   # таймаут в тактах
 ```
 
 Скрипт:
 
 1. собирает `software/tests` в `software/build_tests`;
-2. компилирует `arx_core_tb` (`arx_core/tests/compile.do`) и оптимизирует
+2. компилирует `arx_core_tb` (`tests/core/compile.do`) и оптимизирует
    дизайн один раз;
 3. для каждого теста запускает эталон (`tools/refsim.py`) и RTL;
 4. печатает сводку и завершается с кодом 1, если хоть что-то не прошло.
@@ -59,7 +59,7 @@ c_algo         PASS             TIMEOUT          199999
 - `ref` FAIL — ошибка в самом тесте; `ref` PASS и `rtl` FAIL — ошибка в ядре.
 - `cycles` — такт завершения (включая 10 тактов сброса); удобно для оценки
   изменений производительности.
-- Логи: `arx_core/tests/tmp/regress/` — `<test>.ref.log`, `<test>.rtl.log`,
+- Логи: `tests/core/tmp/regress/` — `<test>.ref.log`, `<test>.rtl.log`,
   `compile.log`, `cmake.log`.
 
 Как устроены тесты и как добавить новый: [software/tests/README.md](../software/tests/README.md).
@@ -67,13 +67,13 @@ c_algo         PASS             TIMEOUT          199999
 ## Одна программа на ядре
 
 ```bash
-arx_core/tests/run_arx_core.sh software/build_tests/ldst.elf
-arx_core/tests/run_arx_core.sh software/build_apps/sample_app_main.elf +TIMEOUT_CYCLES=1000000
+tests/core/run_arx_core.sh software/build_tests/ldst.elf
+tests/core/run_arx_core.sh software/build_apps/sample_app_main.elf +TIMEOUT_CYCLES=1000000
 ```
 
 Компилирует `arx_core_tb` и запускает ELF с записью waveform
 (`arx_core_tb.vcd`, `vsim.wlf`) и трассы конвейера (`trace.log`, первые
-10000 тактов) в `arx_core/tests/`. Дополнительные плюсарги передаются в
+10000 тактов) в `tests/core/`. Дополнительные плюсарги передаются в
 симулятор:
 
 | Плюсарг | Значение |
@@ -90,7 +90,7 @@ arx_core/tests/run_arx_core.sh software/build_apps/sample_app_main.elf +TIMEOUT_
 Трасса в формате Konata:
 
 ```bash
-tools/pipe2konata.py arx_core/tests/trace.log out.kanata --elf software/build_tests/ldst.elf
+tools/pipe2konata.py tests/core/trace.log out.kanata --elf software/build_tests/ldst.elf
 ```
 
 ## Эталонная модель отдельно
@@ -107,7 +107,7 @@ Unicorn (RV32), та же карта памяти и тот же протоко�
 ## Юнит-тесты
 
 ```bash
-cd arx_core/tests
+cd tests/units
 vsim -c -do "do ialu_tb.do; quit -f"   # печатает PASSED/FAILED по каждой проверке
 vsim -c -do "do imdu_tb.do; quit -f"   # при ошибке печатает "Res mismatch", иначе Errors: 0
 vsim -c -do "do fifo_tb.do; quit -f"   # FIFO TEST PASSED

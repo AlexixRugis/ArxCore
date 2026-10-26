@@ -6,9 +6,9 @@
 ## Запуск
 
 ```bash
-arx_core/tests/run_regression.sh            # все тесты
-arx_core/tests/run_regression.sh ldst jump  # выбранные
-arx_core/tests/run_arx_core.sh software/build_tests/ldst.elf  # один тест с waveform
+tests/core/run_regression.sh            # все тесты
+tests/core/run_regression.sh ldst jump  # выбранные
+tests/core/run_arx_core.sh software/build_tests/ldst.elf  # один тест с waveform
 ```
 
 Каждый тест прогоняется на эталонной модели ISA (`tools/refsim.py`, Unicorn)
