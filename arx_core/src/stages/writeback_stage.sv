@@ -18,7 +18,8 @@ module writeback_stage
     mem_resp_if.slave mem_resp,
     // -----------
 
-    output logic [ADDR_WIDTH-1:0] pc_o,
+    output logic    [ADDR_WIDTH-1:0] pc_o,
+    output commit_t                  commit_o,
 
     output logic busy_o
 );
@@ -76,6 +77,14 @@ module writeback_stage
     reg_wb_o.we   = fire & (data_ff.wb_type != WB_NONE);
     reg_wb_o.rd   = data_ff.rd;
     reg_wb_o.data = (data_ff.wb_type == WB_MEM_RES) ? decoded_rdata : data_ff.alu_res;
+  end
+
+  always_comb begin
+    commit_o.valid = fire;
+    commit_o.pc    = data_ff.pc;
+    commit_o.we    = reg_wb_o.we;
+    commit_o.rd    = reg_wb_o.rd;
+    commit_o.data  = reg_wb_o.data;
   end
 
   assign pc_o   = data_ff.pc;

@@ -4,7 +4,7 @@
 
 | Что проверяет | Команда | Время |
 |---|---|---|
-| ядро на всех тестах `software/tests` (эталон + RTL) | `tests/core/run_regression.sh` | ~20 с |
+| ядро на всех тестах `software/tests` (эталон + RTL, сверка трассы) | `tests/core/run_regression.sh` | ~20 с |
 | одна программа на ядре, waveform и трасса | `tests/core/run_arx_core.sh <elf>` | секунды |
 | юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `tests/units` | секунды |
 | debug_module | `tests/debug_module/run_tests.sh` | секунды |
@@ -35,6 +35,7 @@
 tests/core/run_regression.sh                 # все тесты
 tests/core/run_regression.sh ldst jump       # выбранные (имя ELF без .elf)
 tests/core/run_regression.sh --no-ref        # без эталонной модели
+tests/core/run_regression.sh --compare       # сверка трассы коммитов для всех тестов
 tests/core/run_regression.sh --timeout 500000 c_algo   # таймаут в тактах
 ```
 
@@ -44,13 +45,23 @@ tests/core/run_regression.sh --timeout 500000 c_algo   # таймаут в та�
 2. компилирует `arx_core_tb` (`tests/core/compile.do`) и оптимизирует
    дизайн один раз;
 3. для каждого теста запускает эталон (`tools/refsim.py`) и RTL;
-4. печатает сводку и завершается с кодом 1, если хоть что-то не прошло.
+4. если тест упал на RTL, перезапускает его с трассой коммитов и сверяет её
+   с эталоном (см. ниже); с `--compare` трасса пишется и сверяется для всех
+   тестов;
+5. печатает сводку и первое расхождение трасс, завершается с кодом 1, если
+   хоть что-то не прошло.
 
 ```
-test           ref              rtl              cycles
-alu_imm        PASS             PASS             882
-muldiv         PASS             FAIL(check 57)   959
-c_algo         PASS             TIMEOUT          199999
+test           ref              rtl              cycles   trace
+alu_imm        PASS             PASS             857      -
+alu_rr         PASS             FAIL(check 72)   1004     MISMATCH
+== alu_rr: tests/core/tmp/regress/alu_rr.cmp.log
+TRACE MISMATCH at commit 422
+       420  000006b8 x1=80000000     cycle      975  <main+0x604>
+       421  000006bc x2=00000000     cycle      976  <main+0x608>
+       422  ref 000006c0 x14=00000000  <main+0x60c>
+            rtl 000006c0 x14=00000001  cycle 980
+  insn 0020b733: sltu a4,ra,sp
 ```
 
 - `ref` — эталонная модель ISA, `rtl` — ядро в `arx_core_tb`. Вердикты:
@@ -59,8 +70,30 @@ c_algo         PASS             TIMEOUT          199999
 - `ref` FAIL — ошибка в самом тесте; `ref` PASS и `rtl` FAIL — ошибка в ядре.
 - `cycles` — такт завершения (включая 10 тактов сброса); удобно для оценки
   изменений производительности.
+- `trace` — сверка трассы коммитов: `MATCH`, `MISMATCH` или `-` (не
+  сверялась).
 - Логи: `tests/core/tmp/regress/` — `<test>.ref.log`, `<test>.rtl.log`,
-  `compile.log`, `cmake.log`.
+  `<test>.trace` и `<test>.cmp.log` (если писалась трасса), `compile.log`,
+  `cmake.log`.
+
+### Трасса коммитов
+
+Ядро выводит `dbg_commit` — инструкцию, покидающую WB (в порядке программы):
+PC, запись в `rd` и значение. Тестбенч пишет её только с плюсаргом
+`+COMMIT_TRACE=<файл>`, по строке на инструкцию:
+
+```
+00000130 x15 00000030 929      # pc, rd, значение, такт
+0000012c - - 928               # без записи в регистр (store, branch)
+```
+
+`tools/refsim.py --compare <файл> <elf>` выполняет программу на эталоне и
+сравнивает каждую инструкцию: PC, `rd` и значение. Печатает первое
+расхождение с несколькими предыдущими коммитами, символом и
+дизассемблированием (код выхода 3). Чтения таймера эталон берёт из трассы
+RTL, поэтому программы с таймером тоже сверяются. Трасса RTL может быть на
+несколько инструкций короче: тестбенч останавливается, когда запись в
+`TEST_CTRL` выходит на шину.
 
 Как устроены тесты и как добавить новый: [software/tests/README.md](../software/tests/README.md).
 
@@ -80,6 +113,7 @@ tests/core/run_arx_core.sh software/build_apps/sample_app_main.elf +TIMEOUT_CYCL
 |---|---|
 | `+TIMEOUT_CYCLES=<n>` | таймаут в тактах (по умолчанию 200000) |
 | `+NOTRACE` | не писать `trace.log` |
+| `+COMMIT_TRACE=<файл>` | писать трассу коммитов (по умолчанию выключена) |
 
 Тестбенч печатает записи в регистр `out_1` (`OUT: …`) и символы
 `TEST_CONSOLE`, завершается по записи в `TEST_CTRL` (`TEST PASSED` /
@@ -102,7 +136,12 @@ tools/.venv/bin/python tools/refsim.py --max-insns 10000000 software/build_tests
 
 Unicorn (RV32), та же карта памяти и тот же протокол `TEST_CTRL`, что у
 `arx_core_tb`; таймер возвращает монотонный счётчик. Код выхода: 0 — PASS,
-1 — FAIL, 2 — таймаут или исключение.
+1 — FAIL, 2 — таймаут или исключение, 3 — расхождение трасс.
+
+```bash
+tools/.venv/bin/python tools/refsim.py --trace ref.trace <elf>      # своя трасса
+tools/.venv/bin/python tools/refsim.py --compare rtl.trace <elf>    # сверка с RTL
+```
 
 ## Юнит-тесты
 

@@ -14,8 +14,9 @@ module arx_core
     input  logic resume_req,
     output logic halted,
 
-    output logic      [XLEN-1:0] dbg_x   [18],
-    output dbg_pipe_t            dbg_pipe
+    output logic      [XLEN-1:0] dbg_x     [18],
+    output dbg_pipe_t            dbg_pipe,
+    output commit_t              dbg_commit
 );
 
   logic fetch_en;
@@ -188,6 +189,7 @@ module arx_core
       .mem_resp(ram_resp),
 
       .pc_o(dbg_pipe.pc_wb),
+      .commit_o(dbg_commit),
 
       .busy_o(wb_busy)
   );

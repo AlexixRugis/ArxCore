@@ -143,8 +143,9 @@ module arx_core_tb;
       .out_1(out_1)
   );
 
-  logic                    [31:0] dbg_x    [18];
+  logic                    [31:0] dbg_x      [18];
   pipeline_pkg::dbg_pipe_t        dbg_pipe;
+  pipeline_pkg::commit_t          dbg_commit;
 
   arx_core i_core (
       .clk  (clk),
@@ -160,7 +161,8 @@ module arx_core_tb;
       .halted(halted),
 
       .dbg_x   (dbg_x),
-      .dbg_pipe(dbg_pipe)
+      .dbg_pipe  (dbg_pipe),
+      .dbg_commit(dbg_commit)
   );
 
   // -----------
@@ -233,6 +235,39 @@ module arx_core_tb;
     end
 
     $fclose(fd);
+  end
+
+  // COMMIT TRACE: +COMMIT_TRACE=<file>, one line per instruction leaving WB:
+  //   <pc> <rd>|- <value>|- <cycle>   (compared by tools/refsim.py --compare)
+
+  int commit_fd = 0;
+
+  initial begin : commit_trace_block
+    string filename;
+    int cycle;
+
+    if (!$value$plusargs("COMMIT_TRACE=%s", filename)) disable commit_trace_block;
+
+    commit_fd = $fopen(filename, "w");
+    if (commit_fd == 0) $fatal(1, "Cannot open %s", filename);
+
+    cycle = 0;
+    forever begin
+      @(posedge clk);
+      if (arstn && dbg_commit.valid) begin
+        if (dbg_commit.we) begin
+          $fdisplay(commit_fd, "%08x x%0d %08x %0d", dbg_commit.pc, dbg_commit.rd, dbg_commit.data,
+                    cycle);
+        end else begin
+          $fdisplay(commit_fd, "%08x - - %0d", dbg_commit.pc, cycle);
+        end
+      end
+      cycle++;
+    end
+  end
+
+  final begin
+    if (commit_fd != 0) $fclose(commit_fd);
   end
 
   // -----------

@@ -76,8 +76,9 @@ module top
   mem_req_if core_dreq ();
   mem_resp_if core_dresp ();
 
-  logic                    [31:0] dbg_x    [18];
+  logic                    [31:0] dbg_x      [18];
   pipeline_pkg::dbg_pipe_t        dbg_pipe;
+  pipeline_pkg::commit_t          dbg_commit;
 
   arx_core i_core (
       .clk  (clk_50_mhz),
@@ -93,7 +94,8 @@ module top
       .halted(halted),
 
       .dbg_x   (dbg_x),
-      .dbg_pipe(dbg_pipe)
+      .dbg_pipe  (dbg_pipe),
+      .dbg_commit(dbg_commit)
   );
 
   mem_if_gate i_core_igate (

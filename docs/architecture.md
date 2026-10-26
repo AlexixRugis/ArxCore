@@ -163,7 +163,8 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | `common/` | `pipe_stage_ctrl`, `mem_req_hold` (запрос держится до `ready`), `fifo`, `mem_req_if`, `mem_resp_if` |
 
 Отладочные выходы `arx_core`: `dbg_x[18]` (регистры x0–x17) и `dbg_pipe`
-(`dbg_pipe_t`: PC и valid каждой стадии).
+(`dbg_pipe_t`: PC и valid каждой стадии), `dbg_commit` (`commit_t`: инструкция,
+покидающая WB, — PC, `rd`, значение; для трассы коммитов и счётчиков).
 
 Порты стадий: `up_valid_i / up_ready_o / up_data_i` (от предыдущей) и
 `down_valid_o / down_ready_i / down_data_o` (к следующей). Структуры данных

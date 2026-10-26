@@ -89,6 +89,15 @@ package pipeline_pkg;
     logic [XLEN-1:0] data;
   } reg_wb_t;
 
+  // Instruction leaving WB (in program order)
+  typedef struct packed {
+    logic                  valid;
+    logic [ADDR_WIDTH-1:0] pc;
+    logic                  we;
+    logic [4:0]            rd;
+    logic [XLEN-1:0]       data;
+  } commit_t;
+
   // Debug view of the pipeline: PC and valid of every stage
   typedef struct packed {
     logic [ADDR_WIDTH-1:0] pc_if;
