@@ -1,8 +1,8 @@
 module ExecStage
-  import arx_core_config_pkg::*;
-  import PipelineTypes::*;
-  import IALUTypes::*;
-  import BranchTypes::*;
+  import arx_core_config_pkg::*,
+         PipelineTypes::*,
+         IALUTypes::*,
+         BranchTypes::*;
 (
     input logic clk,
     input logic arstn,

@@ -1,11 +1,7 @@
-import arx_core_config_pkg::*;
-import PipelineTypes::*;
-import IALUTypes::*;
-import LoadStoreTypes::*;
-import BranchTypes::*;
-import InstrTypes::*;
-
-module ArxCore (
+module ArxCore
+  import arx_core_config_pkg::*,
+         PipelineTypes::*;
+(
     input logic clk,
     input logic arstn,
 
@@ -18,14 +14,6 @@ module ArxCore (
     input  logic halt_req,
     input  logic resume_req,
     output logic halted,
-
-    // input  logic [31:0] mem_debug_addr,
-    // input  logic [31:0] mem_debug_write_data,
-    // input  logic        mem_debug_wr_enable,
-    // input  logic [ 3:0] mem_debug_wr_mask,
-    // input  logic        mem_debug_req,
-    // output logic [31:0] mem_debug_data,
-    // output logic        mem_debug_ack,
 
     output logic [31:0] dbg_x0,
     output logic [31:0] dbg_x1,
@@ -256,6 +244,7 @@ module ArxCore (
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       fetch_en_ff <= 1'b0;
+      halted      <= 1'b1;
     end else begin
       if (halt_req) fetch_en_ff <= 1'b0;
       else if (resume_req) fetch_en_ff <= 1'b1;
@@ -263,42 +252,6 @@ module ArxCore (
       halted <= ~all_busy;
     end
   end
-
-  // MEM connectivity
-
-//   always_comb begin
-//     if (~fetch_en_ff && ~all_busy) begin
-//     //   ram_addr = mem_debug_addr;
-//     //   ram_write_data = mem_debug_write_data;
-//     //   ram_we = mem_debug_wr_enable;
-//     //   ram_we_mask = mem_debug_wr_mask;
-//     //   ram_req = mem_debug_req;
-//     //   mem_debug_data = ram_data;
-//     //   mem_debug_ack = ram_ack;
-
-//       ram_addr = '0;
-//       ram_write_data = '0;
-//       ram_we = '0;
-//       ram_we_mask = '0;
-//       ram_req = '0;
-//       mem_debug_data = '0;
-//       mem_debug_ack = '0;
-
-//       mem_mem_data_in = '0;
-//       mem_mem_ack_in = 1'b0;
-//     end else begin
-//       ram_addr = mem_mem_addr_out;
-//       ram_write_data = mem_mem_write_data_out;
-//       ram_we = mem_mem_write_en_out;
-//       ram_we_mask = mem_mem_write_mask_out;
-//       ram_req = mem_mem_req_out;
-//       mem_mem_data_in = ram_data;
-//       mem_mem_ack_in = ram_ack;
-
-//       mem_debug_data = '0;
-//       mem_debug_ack = 1'b0;
-//     end
-//   end
 
   assign dbg_vld_fs1 = if1_busy;
   assign dbg_vld_fs2 = if2_busy;

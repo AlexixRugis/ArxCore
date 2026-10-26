@@ -1,6 +1,6 @@
-import arx_core_config_pkg::*;
-
-module redir_epoch_unit (
+module redir_epoch_unit
+  import arx_core_config_pkg::*;
+(
     input logic clk,
     input logic arstn,
 

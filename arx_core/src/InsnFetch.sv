@@ -1,6 +1,6 @@
 module InsnFetch
-  import arx_core_config_pkg::*;
-  import PipelineTypes::*;
+  import arx_core_config_pkg::*,
+         PipelineTypes::*;
 (
     input logic clk,
     input logic arstn,

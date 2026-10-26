@@ -1,7 +1,7 @@
 module WriteBackStage
-  import arx_core_config_pkg::*;
-  import PipelineTypes::*;
-  import InstrTypes::*;
+  import arx_core_config_pkg::*,
+         PipelineTypes::*,
+         InstrTypes::*;
 (
     input logic clk,
     input logic arstn,

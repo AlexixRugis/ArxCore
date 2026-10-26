@@ -1,7 +1,7 @@
-import arx_core_config_pkg::*;
-import LoadStoreTypes::*;
-
-module mem_op_req_decoder (
+module mem_op_req_decoder
+  import arx_core_config_pkg::*,
+         LoadStoreTypes::*;
+(
     input logic [ADDR_WIDTH-1:0] addr_i,
     input ls_type_e op_i,
     input logic [XLEN-1:0] wdata_i,

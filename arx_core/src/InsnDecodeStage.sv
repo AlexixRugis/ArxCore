@@ -1,10 +1,10 @@
 module InsnDecodeStage
-  import arx_core_config_pkg::*;
-  import PipelineTypes::*;
-  import IALUTypes::*;
-  import LoadStoreTypes::*;
-  import BranchTypes::*;
-  import InstrTypes::*;
+  import arx_core_config_pkg::*,
+         PipelineTypes::*,
+         IALUTypes::*,
+         LoadStoreTypes::*,
+         BranchTypes::*,
+         InstrTypes::*;
 (
     input logic clk,
     input logic arstn,
