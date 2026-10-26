@@ -17,21 +17,10 @@ module DebugModule #(
     output logic resume_req,
     input  logic is_halted,
 
-    output logic [31:0] prog_addr,
-    output logic [31:0] prog_write_data,
-    output logic        prog_wr_en,
-    output logic [ 3:0] prog_wr_mask,
-    output logic        prog_req,
-    input  logic [31:0] prog_data,
-    input  logic        prog_ack,
-
-    output logic [31:0] data_addr,
-    output logic [31:0] data_write_data,
-    output logic        data_wr_en,
-    output logic [ 3:0] data_wr_mask,
-    output logic        data_req,
-    input  logic [31:0] data_data,
-    input  logic        data_ack,
+    // Порт в память (master кроссбара). Команды *_PROG и *_DATA
+    // используют абсолютные адреса и выполняются через этот порт.
+    mem_req_if.master mem_req,
+    mem_resp_if.slave mem_resp,
 
     output logic soft_reset_n
 );
@@ -101,6 +90,39 @@ module DebugModule #(
       .send_ack(out_send_ack)
   );
 
+  // Копировщики prog/data никогда не работают одновременно (команды
+  // выполняются по одной), поэтому их запросы объединяются в один порт.
+  logic [31:0] prog_addr;
+  logic [31:0] prog_write_data;
+  logic        prog_wr_en;
+  logic [ 3:0] prog_wr_mask;
+  logic        prog_req;
+
+  logic [31:0] data_addr;
+  logic [31:0] data_write_data;
+  logic        data_wr_en;
+  logic [ 3:0] data_wr_mask;
+  logic        data_req;
+
+  logic        mem_ack;
+  logic [31:0] mem_rdata;
+
+  req_ack_to_mem_if i_mem_port (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .req_i  (prog_req | data_req),
+      .ack_o  (mem_ack),
+      .addr_i (prog_req ? prog_addr : data_addr),
+      .we_i   (prog_req ? prog_wr_en : data_wr_en),
+      .be_i   (prog_req ? prog_wr_mask : data_wr_mask),
+      .wdata_i(prog_req ? prog_write_data : data_write_data),
+      .rdata_o(mem_rdata),
+
+      .mem_req (mem_req),
+      .mem_resp(mem_resp)
+  );
+
   logic       prog_mem_copy_req;
   logic       prog_mem_copy_write;
   logic       prog_mem_copy_ready;
@@ -135,8 +157,8 @@ module DebugModule #(
       .data_wr_en(prog_wr_en),
       .data_wr_mask(prog_wr_mask),
       .data_req(prog_req),
-      .data_data(prog_data),
-      .data_ack(prog_ack),
+      .data_data(mem_rdata),
+      .data_ack(mem_ack),
 
       .read_len(prog_mem_read_len)
   );
@@ -179,8 +201,8 @@ module DebugModule #(
       .data_wr_en(data_wr_en),
       .data_wr_mask(data_wr_mask),
       .data_req(data_req),
-      .data_data(data_data),
-      .data_ack(data_ack),
+      .data_data(mem_rdata),
+      .data_ack(mem_ack),
 
       .read_len(data_mem_read_len)
   );

@@ -24,31 +24,16 @@ module DebugModule_tb;
     wire        resume_req;
     reg         is_halted;
     
-    // prog mem
-    wire [31:0] prog_addr;
-    wire [31:0] prog_write_data;
-    wire        prog_wr_en;
-    wire [3:0]  prog_wr_mask;
-    wire        prog_req;
-    reg  [31:0] prog_data;
-    reg         prog_ack;
-    
-    // data mem
-    wire [31:0] data_addr;
-    wire [31:0] data_write_data;
-    wire        data_wr_en;
-    wire [3:0]  data_wr_mask;
-    wire        data_req;
-    reg  [31:0] data_data;
-    reg         data_ack;
+    // memory port (master)
+    mem_req_if  mem_req ();
+    mem_resp_if mem_resp ();
 
     // soft reset
 
     wire        soft_reset_n;
     
     // mems
-    reg [31:0] prog_memory [0:1023];
-    reg [31:0] data_memory [0:1023];
+    reg [31:0] memory [0:1023];
     
     // out packet
     reg [7:0]  out_status;
@@ -73,21 +58,9 @@ module DebugModule_tb;
         .halt_req(halt_req),
         .resume_req(resume_req),
         .is_halted(is_halted),
-        .prog_addr(prog_addr),
-        .prog_write_data(prog_write_data),
-        .prog_wr_en(prog_wr_en),
-        .prog_wr_mask(prog_wr_mask),
-        .prog_req(prog_req),
-        .prog_data(prog_data),
-        .prog_ack(prog_ack),
-        .data_addr(data_addr),
-        .data_write_data(data_write_data),
-        .data_wr_en(data_wr_en),
-        .data_wr_mask(data_wr_mask),
-        .data_req(data_req),
-        .data_data(data_data),
-        .data_ack(data_ack),
-        
+        .mem_req(mem_req),
+        .mem_resp(mem_resp),
+
         .soft_reset_n(soft_reset_n)
     );
     
@@ -96,52 +69,51 @@ module DebugModule_tb;
         forever #(CLK_PERIOD/2) clk = ~clk;
     end
     
+    // Модель памяти на mem_req_if/mem_resp_if: случайные задержки ready
+    // запроса и ответа, один запрос в полёте.
+    logic        resp_pending;
+    logic [31:0] resp_rdata;
+    logic        resp_we;
+    logic        req_stall;
+    logic        resp_stall;
+
+    assign mem_req.ready  = !resp_pending && !req_stall;
+    assign mem_resp.valid = resp_pending && !resp_stall;
+    assign mem_resp.id    = '0;
+    assign mem_resp.we    = resp_we;
+    assign mem_resp.error = 1'b0;
+    assign mem_resp.rdata = resp_rdata;
+
     always @(posedge clk) begin
-        if (prog_req) begin
-            if (prog_wr_en) begin
-                if (prog_wr_mask[0]) prog_memory[prog_addr[11:2]][7:0]   <= prog_write_data[7:0];
-                if (prog_wr_mask[1]) prog_memory[prog_addr[11:2]][15:8]  <= prog_write_data[15:8];
-                if (prog_wr_mask[2]) prog_memory[prog_addr[11:2]][23:16] <= prog_write_data[23:16];
-                if (prog_wr_mask[3]) prog_memory[prog_addr[11:2]][31:24] <= prog_write_data[31:24];
-                $display("  PROG MEM WRITE[0x%0h] <= 0x%0h (mask=%b)", 
-                         prog_addr, prog_write_data, prog_wr_mask);
-                prog_ack <= 1'b1;
-                prog_data <= 32'b0;
-            end else begin
-                prog_data <= prog_memory[prog_addr[11:2]];
-                $display("  PROG MEM READ[0x%0h] => 0x%0h", 
-                         prog_addr, prog_memory[prog_addr[11:2]]);
-                prog_ack <= 1'b1;
-            end
+        req_stall  <= ($urandom_range(0, 3) == 0);
+        resp_stall <= ($urandom_range(0, 3) == 0);
+    end
+
+    always @(posedge clk or negedge arstn) begin
+        if (!arstn) begin
+            resp_pending <= 1'b0;
         end else begin
-            prog_ack <= 1'b0;
-            prog_data <= 32'b0;
+            if (mem_resp.valid && mem_resp.ready) resp_pending <= 1'b0;
+            if (mem_req.valid && mem_req.ready) begin
+                resp_pending <= 1'b1;
+                resp_we      <= mem_req.we;
+                if (mem_req.we) begin
+                    if (mem_req.be[0]) memory[mem_req.addr[11:2]][7:0]   <= mem_req.wdata[7:0];
+                    if (mem_req.be[1]) memory[mem_req.addr[11:2]][15:8]  <= mem_req.wdata[15:8];
+                    if (mem_req.be[2]) memory[mem_req.addr[11:2]][23:16] <= mem_req.wdata[23:16];
+                    if (mem_req.be[3]) memory[mem_req.addr[11:2]][31:24] <= mem_req.wdata[31:24];
+                    $display("  MEM WRITE[0x%0h] <= 0x%0h (be=%b)",
+                             mem_req.addr, mem_req.wdata, mem_req.be);
+                    resp_rdata <= 32'b0;
+                end else begin
+                    resp_rdata <= memory[mem_req.addr[11:2]];
+                    $display("  MEM READ[0x%0h] => 0x%0h",
+                             mem_req.addr, memory[mem_req.addr[11:2]]);
+                end
+            end
         end
     end
-    
-    always @(posedge clk) begin
-        if (data_req) begin
-            if (data_wr_en) begin
-                if (data_wr_mask[0]) data_memory[data_addr[11:2]][7:0]   <= data_write_data[7:0];
-                if (data_wr_mask[1]) data_memory[data_addr[11:2]][15:8]  <= data_write_data[15:8];
-                if (data_wr_mask[2]) data_memory[data_addr[11:2]][23:16] <= data_write_data[23:16];
-                if (data_wr_mask[3]) data_memory[data_addr[11:2]][31:24] <= data_write_data[31:24];
-                $display("  DATA MEM WRITE[0x%0h] <= 0x%0h (mask=%b)", 
-                         data_addr, data_write_data, data_wr_mask);
-                data_ack <= 1'b1;
-                data_data <= 32'b0;
-            end else begin
-                data_data <= data_memory[data_addr[11:2]];
-                $display("  DATA MEM READ[0x%0h] => 0x%0h", 
-                         data_addr, data_memory[data_addr[11:2]]);
-                data_ack <= 1'b1;
-            end
-        end else begin
-            data_ack <= 1'b0;
-            data_data <= 32'b0;
-        end
-    end
-    
+
     task send_byte_task(input [7:0] data, input error = 0);
         begin
             @(posedge clk);
@@ -376,7 +348,7 @@ module DebugModule_tb;
 
             receive_response();
             
-            check_data = prog_memory[32'h00000578 >> 2];
+            check_data = memory[32'h00000578 >> 2];
             if (check_data !== 32'hDDCCBBAA) begin
                 $display("  ERROR: Memory[0x00000578] expected 0xDDCCBBAA, got 0x%0h", check_data);
                 error_count = error_count + 1;
@@ -394,8 +366,8 @@ module DebugModule_tb;
         test_count = test_count + 1;
         $display("\n[TEST %0d] Program memory read", test_count);
         
-        prog_memory[32'h00000120 >> 2] = 32'h11124134;
-        prog_memory[32'h00000124 >> 2] = 32'haa443322;
+        memory[32'h00000120 >> 2] = 32'h11124134;
+        memory[32'h00000124 >> 2] = 32'haa443322;
         
         is_halted = 1'b1;
         
@@ -471,7 +443,7 @@ module DebugModule_tb;
 
         receive_response();
         
-        check_data = data_memory[32'h00000f20 >> 2];
+        check_data = memory[32'h00000f20 >> 2];
         if (check_data !== 32'h44332211) begin
             $display("  ERROR: Memory[0x00000f20] expected 0x44332211, got 0x%0h", check_data);
             error_count = error_count + 1;
@@ -488,8 +460,8 @@ module DebugModule_tb;
         test_count = test_count + 1;
         $display("\n[TEST %0d] Data memory read", test_count);
         
-        data_memory[32'h00000120 >> 2] = 32'h11124134;
-        data_memory[32'h00000124 >> 2] = 32'haa443322;
+        memory[32'h00000120 >> 2] = 32'h11124134;
+        memory[32'h00000124 >> 2] = 32'haa443322;
         
         is_halted = 1'b1;
         
@@ -579,8 +551,7 @@ module DebugModule_tb;
     task init_memory;
         begin
             for (i = 0; i < 1024; i = i + 1) begin
-                prog_memory[i] = 32'h00000000;
-                data_memory[i] = 32'h00000000;
+                memory[i] = 32'h00000000;
             end
         end
     endtask
@@ -602,10 +573,6 @@ module DebugModule_tb;
         input_byte = 8'h00;
         send_ready = 1'b0;
         is_halted = 1'b0;
-        prog_ack = 1'b0;
-        prog_data = 32'b0;
-        data_ack = 1'b0;
-        data_data = 32'b0;
         
         init_memory();
         error_count = 0;
