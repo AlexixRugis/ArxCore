@@ -7,6 +7,7 @@ include/PipelineTypes.sv
 mem_req_if.sv
 mem_resp_if.sv
 fifo.sv
+pipe_stage_ctrl.sv
 redir_epoch_unit.sv
 mem_op_req_decoder.sv
 mem_op_resp_decoder.sv

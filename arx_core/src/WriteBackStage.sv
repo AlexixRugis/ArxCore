@@ -1,23 +1,22 @@
-import arx_core_config_pkg::*;
-import PipelineTypes::*;
-import InstrTypes::*;
-
-module WriteBackStage (
+module WriteBackStage
+  import arx_core_config_pkg::*;
+  import PipelineTypes::*;
+  import InstrTypes::*;
+(
     input logic clk,
     input logic arstn,
 
     // FROM MEM STAGE
-    input  logic valid_up_i,
-    output logic ready_up_o,
-
-    input mem2wb_t data_i,
+    input  logic    up_valid_i,
+    output logic    up_ready_o,
+    input  mem2wb_t up_data_i,
     // -----------
 
     // TO REG FILE
     output reg_wb_t reg_wb_o,
     // -----------
 
-    // FROM LSU
+    // FROM MEMORY
     mem_resp_if.slave mem_resp,
     // -----------
 
@@ -26,28 +25,40 @@ module WriteBackStage (
     output logic busy_o
 );
 
-  logic    valid_ff;
+  // STAGE REGISTER
+
+  logic    load;
+  logic    fire;
+  logic    valid;
+  logic    stall;
   mem2wb_t data_ff;
 
-  // STAGE DATA TRANSFER
+  pipe_stage_ctrl i_ctrl (
+      .clk  (clk),
+      .arstn(arstn),
 
-  assign ready_up_o = !valid_ff || !data_ff.mem_op || mem_resp.valid;
+      .up_valid_i(up_valid_i),
+      .up_ready_o(up_ready_o),
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      valid_ff <= 1'b0;
-    end else begin
-      if (ready_up_o) begin
-        valid_ff <= valid_up_i;
-      end
-    end
-  end
+      .down_valid_o(),
+      .down_ready_i(1'b1),
+
+      .stall_i(stall),
+      .flush_i(1'b0),
+
+      .load_o (load),
+      .fire_o (fire),
+      .valid_o(valid)
+  );
 
   always_ff @(posedge clk) begin
-    if (ready_up_o) begin
-      data_ff <= data_i;
+    if (load) begin
+      data_ff <= up_data_i;
     end
   end
+
+  // ждём ответ памяти на загрузку/сохранение
+  assign stall = data_ff.mem_op & ~mem_resp.valid;
 
   // -----------
 
@@ -62,16 +73,16 @@ module WriteBackStage (
       .rdata_o(decoded_rdata)
   );
 
-  assign mem_resp.ready = valid_ff && data_ff.mem_op;
-  assign pc_o           = data_ff.pc;
+  assign mem_resp.ready = valid & data_ff.mem_op;
 
   always_comb begin
-    reg_wb_o.we   = valid_ff && (data_ff.wb_type != WB_NONE) && (!data_ff.mem_op || mem_resp.valid);
+    reg_wb_o.we   = fire & (data_ff.wb_type != WB_NONE);
     reg_wb_o.rd   = data_ff.rd;
     reg_wb_o.data = (data_ff.wb_type == WB_MEM_RES) ? decoded_rdata : data_ff.alu_res;
   end
 
-  assign busy_o = valid_ff;
+  assign pc_o   = data_ff.pc;
+  assign busy_o = valid;
 
   // -----------
 

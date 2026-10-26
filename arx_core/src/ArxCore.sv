@@ -243,10 +243,9 @@ module ArxCore (
       .clk  (clk),
       .arstn(arstn),
 
-      .valid_up_i(mem2wb_valid),
-      .ready_up_o(mem2wb_ready),
-
-      .data_i(mem2wb_data),
+      .up_valid_i(mem2wb_valid),
+      .up_ready_o(mem2wb_ready),
+      .up_data_i (mem2wb_data),
 
       .reg_wb_o(reg_wb),
 
