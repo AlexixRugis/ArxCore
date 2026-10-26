@@ -11,8 +11,12 @@
 - Загрузка программ, дамп памяти и управление ядром — по UART через DebugModule.
 - 50 МГц на плате (Fmax ~70 МГц).
 
-Подробнее: [docs/architecture.md](docs/architecture.md) (SoC, шина, карта
-памяти, конвейер), [docs/WORKLOG.md](docs/WORKLOG.md) (журнал изменений).
+Документация:
+
+- [docs/architecture.md](docs/architecture.md) — SoC, шина, карта памяти, конвейер
+- [docs/testing.md](docs/testing.md) — все тесты и как их запускать
+- [docs/codestyle.md](docs/codestyle.md) — стиль кода, форматирование, lint
+- [docs/WORKLOG.md](docs/WORKLOG.md) — журнал изменений
 
 ## Структура
 
@@ -54,8 +58,9 @@ tests/soc/run_test.sh [elf]                 # вся SoC: загрузка по 
 
 Регрессия собирает `software/tests`, прогоняет каждый ELF на эталонной модели
 ISA (`tools/refsim.py`) и на RTL и печатает сводку с числом тактов. Если тест
-падает на эталоне — ошибка в тесте, если только на RTL — в ядре. Как писать
-тесты: [software/tests/README.md](software/tests/README.md).
+падает на эталоне — ошибка в тесте, если только на RTL — в ядре. Подробно —
+[docs/testing.md](docs/testing.md); как писать тесты —
+[software/tests/README.md](software/tests/README.md).
 
 Один ELF с waveform и трассой конвейера (`trace.log`):
 
