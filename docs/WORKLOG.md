@@ -226,3 +226,18 @@ WB → scoreboard Decode. Сквозной тест SoC проходит.
   параметров в `valid_ready_delay`).
 - Не тронуты: `stp1.stp` (SignalTap, ссылается на старую иерархию),
   `avalon_mm_master_hw.tcl`, расположение проекта Quartus и IP.
+
+## Перенос проекта Quartus и IP
+
+- Проект — `quartus/` (`.qpf`, `.qsf`, `.sdc`, `.cdf`, `DE1_SOC_golden_top.v`,
+  `stp1.stp`); пути в `.qsf` относительно `quartus/`. IP — `ip/` (`rom`,
+  `ram`, `rom.mif`, `uart.qsys` и `jtag_uart.qsys` с сгенерированными
+  каталогами). Неиспользуемый `avalon_mm_master_hw.tcl` удалён.
+- `uart` подключён так же, как `jtag_uart`: только `.qip`/`.sip`, без
+  `QSYS_FILE`. С `QSYS_FILE` Quartus при каждой сборке заново разбирал
+  систему и писал `uart.sopcinfo` в каталог проекта.
+- Полная компиляция из `quartus/` проходит, `rom.mif` находится, Fmax
+  `CLOCK_50` 70.1 МГц (slack +5.74 нс), комбинационных циклов нет.
+  Тест SoC проходит.
+- Осталось: Critical Warning 127005 — глубина `rom.mif` 8192 слова при ROM
+  65536 (остаток заполняется нулями, было и до переноса).

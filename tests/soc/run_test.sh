@@ -6,6 +6,7 @@ set -Eeuo pipefail
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd -P)
 repo=$(cd "${script_dir}/../.." && pwd -P)
+ip="${repo}/ip"
 work_dir="${script_dir}/tmp"
 elf=$(realpath "${1:-${repo}/software/build_tests/c_periph.elf}")
 
@@ -15,16 +16,16 @@ cd "${work_dir}"
 riscv64-unknown-elf-objcopy -O binary "${elf}" firmware.bin
 xxd -p -c1 firmware.bin >firmware.hex
 fw_size=$(stat -c%s firmware.bin)
-cp "${repo}/rom.mif" .  # ROM init_file is read from the current directory
+cp "${ip}/rom.mif" .  # ROM init_file is read from the current directory
 
 rm -rf work && vlib work >/dev/null
 {
-    vlog -work work "${repo}"/uart/simulation/submodules/*.v "${repo}/uart/simulation/uart.v"
+    vlog -work work "${ip}"/uart/simulation/submodules/*.v "${ip}/uart/simulation/uart.v"
     vlog -sv -work work \
-        "${repo}"/jtag_uart/simulation/submodules/*.sv \
-        "${repo}"/jtag_uart/simulation/submodules/*.v \
-        "${repo}/jtag_uart/simulation/jtag_uart.v"
-    vlog -work work "${repo}/rom.v" "${repo}/ram.v"
+        "${ip}"/jtag_uart/simulation/submodules/*.sv \
+        "${ip}"/jtag_uart/simulation/submodules/*.v \
+        "${ip}/jtag_uart/simulation/jtag_uart.v"
+    vlog -work work "${ip}/rom.v" "${ip}/ram.v"
     vlog -sv -work work -suppress 13314 -F "${repo}/arx_core/src/files.f" -F "${repo}/src/files.f" \
         "${script_dir}/top_tb.sv"
 } >compile.log 2>&1 || { grep -E "Error" compile.log; exit 1; }

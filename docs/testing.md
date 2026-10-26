@@ -9,7 +9,7 @@
 | юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `tests/units` | секунды |
 | debug_module | `tests/debug_module/run_tests.sh` | секунды |
 | вся SoC с IP Altera, загрузка по UART | `tests/soc/run_test.sh [elf]` | ~30 с |
-| сборка под FPGA, тайминг | `quartus_map` / `quartus_fit` / `quartus_sta` | ~3 мин |
+| сборка под FPGA, тайминг | `quartus_map` / `quartus_fit` / `quartus_sta` в `quartus/` | ~3 мин |
 
 Минимум перед коммитом изменений RTL ядра — регрессия; изменений SoC
 (`src/`) — ещё сквозной тест SoC и сборка в Quartus.
@@ -142,7 +142,10 @@ GET_STATE, загрузка программы в ROM, чтение назад, 
 
 ## Сборка в Quartus
 
+Проект Quartus — в `quartus/`, команды запускаются оттуда:
+
 ```bash
+cd quartus
 quartus_map DE1_SOC_golden_top    # анализ и синтез
 quartus_fit DE1_SOC_golden_top    # размещение
 quartus_sta DE1_SOC_golden_top    # временной анализ
@@ -151,10 +154,14 @@ quartus_sta DE1_SOC_golden_top    # временной анализ
 На что смотреть:
 
 - `Worst-case setup slack` для `CLOCK_50` положительный (текущий запас
-  ~+4.9 нс, Fmax ~66 МГц);
+  ~+5.7 нс, Fmax ~70 МГц);
 - нет `Warning (332125): Found combinational loop` в логах fitter/STA;
 - для прошивки платы нужна полная компиляция (с assembler) — проще из GUI
   Quartus, либо `quartus_sh --flow compile DE1_SOC_golden_top`.
 
-Quartus при каждой сборке переставляет две последние строки `.qsf` и
-перегенерирует `uart.sopcinfo` — эти изменения не коммитить.
+Отчёты, `db/` и `.sof` появляются в `quartus/` (в `.gitignore`). Quartus при
+каждой сборке переставляет две последние строки `.qsf` — это не коммитить.
+
+IP Platform Designer (`ip/uart.qsys`, `ip/jtag_uart.qsys`) подключены
+сгенерированными `.qip`/`.sip`; после правки системы в Platform Designer её
+нужно перегенерировать (Generate HDL) и закоммитить результат.

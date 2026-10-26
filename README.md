@@ -40,7 +40,8 @@ software/arx_hal/    стартовый код, syscalls, linker.ld
 software/tests/      короткие самопроверяющиеся тесты для регрессии
 software/sample_apps, coremark, dhrystone21   программы для запуска на FPGA
 tools/               загрузка на плату, эталонная модель ISA, конвертер трасс
-*.qpf, *.qsf, *.qsys, rom.*, ram.*   проект Quartus и IP
+quartus/             проект Quartus: .qpf, .qsf, .sdc, верхний модуль платы, SignalTap
+ip/                  IP: rom, ram (altsyncram), uart и jtag_uart (Platform Designer)
 ```
 
 ## Требования
@@ -88,7 +89,7 @@ cmake -S software/dhrystone21 -B software/build_dhrystone && cmake --build softw
 
 ## Запуск на FPGA
 
-1. Собрать проект в Quartus (`DE1_SOC_golden_top.qpf`, полная компиляция)
+1. Собрать проект в Quartus (`quartus/DE1_SOC_golden_top.qpf`, полная компиляция)
    и прошить плату.
 2. Подключить USB-UART к `GPIO_0[1]` (RX платы) и `GPIO_0[3]` (TX платы).
 3. Загрузить и запустить программу:
