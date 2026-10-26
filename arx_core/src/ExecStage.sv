@@ -157,7 +157,10 @@ module ExecStage
     down_data_o.mem_op_type = data_ff.mem_op_type;
   end
 
-  assign redir_pc_o = (data_ff.pc_addr_type == BRANCH_REG_IMM ? data_ff.rs1 : data_ff.pc) + data_ff.imm;
+  // JALR: младший бит цели обнуляется (RISC-V spec)
+  logic [XLEN-1:0] redir_target;
+  assign redir_target = (data_ff.pc_addr_type == BRANCH_REG_IMM ? data_ff.rs1 : data_ff.pc) + data_ff.imm;
+  assign redir_pc_o   = {redir_target[XLEN-1:1], 1'b0};
   assign redir_o    = fire & (data_ff.alu_en & ialu_branch_en | data_ff.pc_jump_en);
 
   assign busy_o = valid;

@@ -65,6 +65,18 @@ TEST_BEGIN
         jal x1, func_a;
         addi x14, x14, 1)
 
+    // JALR с нечётной целью: PC после перехода чётный, auipc и ra от него верны
+    TEST_CASE(10, x14, 0,
+        la x2, 1f;
+        jalr x1, 1(x2);
+    3:  j fail;
+    1:  auipc x14, 0;
+        la x6, 1b;
+        sub x14, x14, x6;
+        la x6, 3b;
+        sub x6, x1, x6;
+        or x14, x14, x6)
+
     // Цель перехода по только что вычисленному адресу
     TEST_CASE(9, x10, 0,
         li x10, 0;
