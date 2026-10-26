@@ -38,7 +38,6 @@ vlog -hazards -lint -sv -work work -suppress 13314 \
 ../src/InsnDecoder.sv \
 ../src/InsnDecodeStage.sv \
 ../src/InsnFetch.sv \
-../src/LoadStoreUnit.sv \
 ../src/MemReqSplitter.sv \
 ../src/MemStage.sv \
 ../src/RegisterFile.sv \

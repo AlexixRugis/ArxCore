@@ -828,7 +828,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/BranchTypes.
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/WriteBackStage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/RegisterFile.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/MemStage.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/LoadStoreUnit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnFetch.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnDecodeStage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnDecoder.sv
