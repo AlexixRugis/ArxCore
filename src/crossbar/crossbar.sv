@@ -41,22 +41,27 @@ module crossbar
   logic                  mr_we [M], mr_err [M];
   logic [XLEN-1:0]       mr_rdata [M];
 
-  for (genvar m = 0; m < M; m++) begin : g_m
-    assign mq_valid[m]       = mst_req[m].valid;
-    assign mq_id[m]          = mst_req[m].id;
-    assign mq_addr[m]        = mst_req[m].addr;
-    assign mq_we[m]          = mst_req[m].we;
-    assign mq_be[m]          = mst_req[m].be;
-    assign mq_wdata[m]       = mst_req[m].wdata;
-    assign mst_req[m].ready    = mq_ready[m];
+  // Quartus Standard не поддерживает объявление genvar в заголовке for
+  genvar gm, gn;
 
-    assign mst_resp[m].valid   = mr_valid[m];
-    assign mst_resp[m].id      = mr_id[m];
-    assign mst_resp[m].we      = mr_we[m];
-    assign mst_resp[m].error   = mr_err[m];
-    assign mst_resp[m].rdata   = mr_rdata[m];
-    assign mr_ready[m]       = mst_resp[m].ready;
-  end
+  generate
+    for (gm = 0; gm < M; gm++) begin : g_m
+      assign mq_valid[gm]       = mst_req[gm].valid;
+      assign mq_id[gm]          = mst_req[gm].id;
+      assign mq_addr[gm]        = mst_req[gm].addr;
+      assign mq_we[gm]          = mst_req[gm].we;
+      assign mq_be[gm]          = mst_req[gm].be;
+      assign mq_wdata[gm]       = mst_req[gm].wdata;
+      assign mst_req[gm].ready    = mq_ready[gm];
+
+      assign mst_resp[gm].valid   = mr_valid[gm];
+      assign mst_resp[gm].id      = mr_id[gm];
+      assign mst_resp[gm].we      = mr_we[gm];
+      assign mst_resp[gm].error   = mr_err[gm];
+      assign mst_resp[gm].rdata   = mr_rdata[gm];
+      assign mr_ready[gm]       = mst_resp[gm].ready;
+    end
+  endgenerate
 
   // ---------------- slave-сторона (+ error-slave) ----------------
   logic [NS-1:0]         sq_valid, sq_ready, sr_valid, sr_ready;
@@ -72,22 +77,24 @@ module crossbar
   logic                  err_valid_q, err_we_q;
   logic [ID_WIDTH-1:0]   err_id_q;
 
-  for (genvar n = 0; n < N; n++) begin : g_s
-    assign slv_req[n].valid    = sq_valid[n];
-    assign slv_req[n].id       = sq_id[n];
-    assign slv_req[n].addr     = sq_addr[n];
-    assign slv_req[n].we       = sq_we[n];
-    assign slv_req[n].be       = sq_be[n];
-    assign slv_req[n].wdata    = sq_wdata[n];
-    assign sq_ready[n]       = slv_req[n].ready;
+  generate
+    for (gn = 0; gn < N; gn++) begin : g_s
+      assign slv_req[gn].valid    = sq_valid[gn];
+      assign slv_req[gn].id       = sq_id[gn];
+      assign slv_req[gn].addr     = sq_addr[gn];
+      assign slv_req[gn].we       = sq_we[gn];
+      assign slv_req[gn].be       = sq_be[gn];
+      assign slv_req[gn].wdata    = sq_wdata[gn];
+      assign sq_ready[gn]       = slv_req[gn].ready;
 
-    assign sr_valid[n]       = slv_resp[n].valid;
-    assign sr_id[n]          = slv_resp[n].id;
-    assign sr_we[n]          = slv_resp[n].we;
-    assign sr_err[n]         = slv_resp[n].error;
-    assign sr_rdata[n]       = slv_resp[n].rdata;
-    assign slv_resp[n].ready   = sr_ready[n];
-  end
+      assign sr_valid[gn]       = slv_resp[gn].valid;
+      assign sr_id[gn]          = slv_resp[gn].id;
+      assign sr_we[gn]          = slv_resp[gn].we;
+      assign sr_err[gn]         = slv_resp[gn].error;
+      assign sr_rdata[gn]       = slv_resp[gn].rdata;
+      assign slv_resp[gn].ready   = sr_ready[gn];
+    end
+  endgenerate
 
   assign sq_ready[N] = !err_valid_q;
   assign sr_valid[N] = err_valid_q;
