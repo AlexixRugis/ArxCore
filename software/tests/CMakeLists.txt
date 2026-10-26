@@ -36,7 +36,7 @@ foreach(src ${ASM_TESTS} ${C_TESTS})
 
     add_executable(${target} ${src} $<TARGET_OBJECTS:test_rt>)
     target_compile_options(${target} PRIVATE ${TEST_COMPILE_OPTIONS})
-    target_include_directories(${target} PRIVATE common)
+    target_include_directories(${target} PRIVATE common ${CMAKE_CURRENT_SOURCE_DIR}/../arx_hal)
 
     target_link_options(${target} PRIVATE
         ${ARCH_FLAGS}

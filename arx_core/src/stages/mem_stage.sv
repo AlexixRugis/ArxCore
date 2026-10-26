@@ -20,7 +20,8 @@ module mem_stage
     mem_req_if.master mem_req,
     // -----------
 
-    output logic busy_o
+    output logic busy_o,
+    output logic stall_o
 );
 
   // STAGE REGISTER
@@ -110,7 +111,8 @@ module mem_stage
     down_data_o.pc          = data_ff.pc;
   end
 
-  assign busy_o = valid;
+  assign busy_o  = valid;
+  assign stall_o = valid & stall;
 
   // -----------
 

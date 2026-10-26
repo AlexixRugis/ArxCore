@@ -21,7 +21,8 @@ module exec_stage
     output logic [XLEN-1:0] redir_pc_o,
     // -----------
 
-    output logic busy_o
+    output logic busy_o,
+    output logic stall_o
 );
 
   // STAGE REGISTER
@@ -166,7 +167,8 @@ module exec_stage
       .redir_pc_o (redir_pc_o)
   );
 
-  assign busy_o = valid;
+  assign busy_o  = valid;
+  assign stall_o = valid & stall;
 
   // -----------
 

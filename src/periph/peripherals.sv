@@ -1,4 +1,5 @@
-// Peripheral registers: out_1 (rw) and timer (ro); offsets in mem_map_pkg.
+// Peripheral registers: out_1 (rw), timer (ro), performance counters;
+// offsets in mem_map_pkg.
 module peripherals
   import mem_map_pkg::*;
 (
@@ -7,6 +8,9 @@ module peripherals
 
     mem_req_if.slave   req,
     mem_resp_if.master resp,
+
+    input logic                core_running_i,
+    input pipeline_pkg::perf_t perf_events_i,
 
     output logic [31:0] out_1
 );
@@ -42,12 +46,34 @@ module peripherals
 
   assign offset = address[REGION_OFS_W-1:0];
 
+  logic        perf_hit;
+  logic [31:0] perf_rdata;
+
+  perf_counters i_perf (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .running_i(core_running_i),
+      .events_i (perf_events_i),
+
+      .offset_i(offset),
+      .we_i    (write_en),
+      .wdata_i (data),
+      .be0_i   (write_mask[0]),
+      .hit_o   (perf_hit),
+      .rdata_o (perf_rdata)
+  );
+
   always_ff @(posedge clk) begin
-    case (offset)
-      PERIPH_OUT_1_OFS: out_data_ff <= out_1;
-      PERIPH_TIMER_OFS: out_data_ff <= timer_value;
-      default:          out_data_ff <= '0;
-    endcase
+    if (perf_hit) begin
+      out_data_ff <= perf_rdata;
+    end else begin
+      case (offset)
+        PERIPH_OUT_1_OFS: out_data_ff <= out_1;
+        PERIPH_TIMER_OFS: out_data_ff <= timer_value;
+        default:          out_data_ff <= '0;
+      endcase
+    end
   end
 
   always_ff @(posedge clk or negedge arstn) begin

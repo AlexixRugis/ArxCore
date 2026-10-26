@@ -79,6 +79,7 @@ module top
   logic                    [31:0] dbg_x      [18];
   pipeline_pkg::dbg_pipe_t        dbg_pipe;
   pipeline_pkg::commit_t          dbg_commit;
+  pipeline_pkg::perf_t            dbg_perf;
 
   arx_core i_core (
       .clk  (clk_50_mhz),
@@ -95,7 +96,8 @@ module top
 
       .dbg_x   (dbg_x),
       .dbg_pipe  (dbg_pipe),
-      .dbg_commit(dbg_commit)
+      .dbg_commit(dbg_commit),
+      .dbg_perf  (dbg_perf)
   );
 
   mem_if_gate i_core_igate (
@@ -169,10 +171,12 @@ module top
   logic [31:0] out_1;
 
   peripherals i_periph (
-      .clk  (clk_50_mhz),
+      .clk(clk_50_mhz),
       .arstn(arstn),
-      .req  (xb_slv_req[SLV_PERIPH]),
-      .resp (xb_slv_resp[SLV_PERIPH]),
+      .req(xb_slv_req[SLV_PERIPH]),
+      .resp(xb_slv_resp[SLV_PERIPH]),
+      .core_running_i(~halted),
+      .perf_events_i(dbg_perf),
       .out_1(out_1)
   );
 

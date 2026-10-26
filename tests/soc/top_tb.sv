@@ -252,6 +252,25 @@ module top_tb
     if (test_result == 32'd1) $display("[7] program: TEST PASSED");
     else fail($sformatf("program: TEST FAILED, check %0d", test_result >> 1));
 
+    $display("[8] performance counters: stop, read cycles..instret");
+    req = {};
+    push_addr(req, PERIPH_BASE + 32'(PERF_CTRL_OFS));
+    req.push_back(8'h00);
+    command(CMD_WRITE_DATA, req, resp);
+    req = {};
+    push_addr(req, PERIPH_BASE + 32'(PERF_CTRL_OFS) + 32'd4);
+    req.push_back(8'd24);
+    command(CMD_READ_DATA, req, resp);
+    if (resp.size() != 24) begin
+      fail($sformatf("perf: %0d bytes", resp.size()));
+    end else begin
+      logic [31:0] cycles, instret;
+      cycles  = {resp[3], resp[2], resp[1], resp[0]};
+      instret = {resp[23], resp[22], resp[21], resp[20]};
+      $display("    cycles = %0d, instret = %0d", cycles, instret);
+      if (instret == 0 || cycles < instret) fail("perf: implausible counters");
+    end
+
     if (errors == 0) $display("SOC TEST PASSED");
     else $display("SOC TEST FAILED: %0d errors", errors);
     $finish;

@@ -31,6 +31,9 @@ PERIPH_OUT = 0x00
 PERIPH_TIMER = 0x04
 TEST_CTRL = 0xF0
 TEST_CONSOLE = 0xF4
+PERF_CTRL = 0x100
+NUM_PERF_CNT = 10  # cycles, issue, stall_raw, stall_ex, stall_frontend, instret, redirect, ...
+PERF_CYCLES, PERF_ISSUE, PERF_INSTRET, PERF_REDIRECT = 0, 1, 5, 6
 
 # Opcodes that write rd: LUI, AUIPC, JAL, JALR, OP, OP-IMM, LOAD
 RD_OPCODES = {0x37, 0x17, 0x6F, 0x67, 0x33, 0x13, 0x03}
@@ -46,16 +49,35 @@ class Periph:
         self.timer = 0
         self.result = None
         self.tracer = tracer
+        # ideal pipeline model of the counters: one cycle per instruction
+        self.perf_en = True
+        self.perf = [0] * NUM_PERF_CNT
+        self.prev_pc = None
+
+    def hook(self, uc, address, size, user_data):
+        if not self.perf_en:
+            self.prev_pc = None
+            return
+        if self.prev_pc is not None and address != self.prev_pc + 4:
+            self.perf[PERF_REDIRECT] += 1
+        for i in (PERF_CYCLES, PERF_ISSUE, PERF_INSTRET):
+            self.perf[i] += 1
+        self.prev_pc = address
 
     def read(self, uc, offset, size, data):
         word = offset & ~3
         if word == PERIPH_OUT:
             value = self.out
-        elif word == PERIPH_TIMER:
+        elif word == PERIPH_TIMER or PERF_CTRL < word <= PERF_CTRL + 4 * NUM_PERF_CNT:
+            # time-dependent values: in --compare mode take what the RTL read
             value = self.tracer.rtl_value() if self.tracer else None
-            if value is None:
+            if value is None and word == PERIPH_TIMER:
                 self.timer += 1  # monotonic counter instead of real time
                 value = self.timer
+            elif value is None:
+                value = self.perf[(word - PERF_CTRL) // 4 - 1]
+        elif word == PERF_CTRL:
+            value = int(self.perf_en)
         else:
             value = 0
         shift = (offset & 3) * 8
@@ -67,6 +89,10 @@ class Periph:
             shift = (offset & 3) * 8
             mask = ((1 << (size * 8)) - 1) << shift
             self.out = (self.out & ~mask) | ((value << shift) & mask)
+        elif word == PERF_CTRL:
+            self.perf_en = bool(value & 1)
+            if value & 2:
+                self.perf = [0] * NUM_PERF_CNT
         elif word == TEST_CONSOLE:
             sys.stdout.write(chr(value & 0xFF))
         elif word == TEST_CTRL:
@@ -206,6 +232,7 @@ def main():
         tracer = Tracer(uc, args.elf, args.compare, args.trace)
         uc.hook_add(UC_HOOK_CODE, tracer.hook)
     periph = Periph(tracer)
+    uc.hook_add(UC_HOOK_CODE, periph.hook)
     uc.mmio_map(PERIPH_BASE, PERIPH_SIZE, periph.read, None, periph.write, None)
 
     with open(args.elf, "rb") as f:

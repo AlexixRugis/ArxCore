@@ -38,7 +38,9 @@ module decode_stage
     output logic    [     2:0] dbg_used_regs_o[32],
     output logic    [XLEN-1:0] dbg_x_o        [18],
 
-    output logic busy_o
+    output logic busy_o,
+    output logic perf_stall_raw_o,
+    output logic perf_stall_ex_o
 );
 
   // STAGE REGISTER
@@ -187,6 +189,12 @@ module decode_stage
   assign down_data_o.mdu_en       = ctrl.mdu_en;
 
   assign busy_o                   = valid;
+
+  // Instruction ready to issue: valid, current epoch, response present
+  logic issue_ready;
+  assign issue_ready      = valid & ~stale & insn_valid_i;
+  assign perf_stall_raw_o = issue_ready & need_stall;
+  assign perf_stall_ex_o  = issue_ready & ~need_stall & ~down_ready_i;
 
   // -----------
 

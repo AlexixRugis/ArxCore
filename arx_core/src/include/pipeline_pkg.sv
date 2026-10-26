@@ -98,6 +98,20 @@ package pipeline_pkg;
     logic [XLEN-1:0]       data;
   } commit_t;
 
+  // Performance events, one bit per cycle. issue, stall_raw, stall_ex and
+  // stall_frontend classify every cycle at the ID -> EX boundary.
+  typedef struct packed {
+    logic issue;           // instruction moves ID -> EX
+    logic stall_raw;       // ID waits for a source register (scoreboard)
+    logic stall_ex;        // ID is ready, EX does not accept
+    logic stall_frontend;  // ID has no instruction to issue
+    logic commit;          // instruction leaves WB
+    logic redirect;        // taken branch or jump
+    logic mdu_wait;        // EX waits for MDU
+    logic mem_wait;        // MEM request not accepted
+    logic wb_wait;         // WB waits for a memory response
+  } perf_t;
+
   // Debug view of the pipeline: PC and valid of every stage
   typedef struct packed {
     logic [ADDR_WIDTH-1:0] pc_if;

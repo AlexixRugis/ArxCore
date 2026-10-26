@@ -21,6 +21,9 @@ package mem_map_pkg;
   // Peripheral register offsets
   localparam logic [REGION_OFS_W-1:0] PERIPH_OUT_1_OFS = 'h0;
   localparam logic [REGION_OFS_W-1:0] PERIPH_TIMER_OFS = 'h4;
+  // Performance counters: CTRL, then NUM_PERF_CNT counters (see perf_counters)
+  localparam logic [REGION_OFS_W-1:0] PERF_CTRL_OFS = 'h100;
+  localparam int unsigned NUM_PERF_CNT = 10;
   // Simulation only: watched by testbenches, see software/tests/common/test_env.h
   localparam logic [31:0] TEST_CTRL = PERIPH_BASE + 32'hF0;
   localparam logic [31:0] TEST_CONSOLE = PERIPH_BASE + 32'hF4;

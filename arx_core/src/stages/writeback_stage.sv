@@ -21,7 +21,8 @@ module writeback_stage
     output logic    [ADDR_WIDTH-1:0] pc_o,
     output commit_t                  commit_o,
 
-    output logic busy_o
+    output logic busy_o,
+    output logic stall_o
 );
 
   // STAGE REGISTER
@@ -87,8 +88,9 @@ module writeback_stage
     commit_o.data  = reg_wb_o.data;
   end
 
-  assign pc_o   = data_ff.pc;
+  assign pc_o = data_ff.pc;
   assign busy_o = valid;
+  assign stall_o = valid & stall;
 
   // -----------
 

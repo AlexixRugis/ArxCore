@@ -244,6 +244,43 @@ class UARTDebugger:
         status, _, _ = self.execute_command(Command.CMD_WRITE_DATA, data)
         return status == Status.STATUS_OK
     
+# ============================================================================
+# Performance counters (src/periph/perf_counters.sv, software/arx_hal/arx_perf.h)
+# ============================================================================
+
+PERF_CTRL_ADDR = 0x40000100
+PERF_NAMES = ["cycles", "issue", "stall_raw", "stall_ex", "stall_frontend",
+              "instret", "redirect", "mdu_wait", "mem_wait", "wb_wait"]
+
+
+def read_perf(debugger: UARTDebugger) -> Optional[dict]:
+    """Read all counters; they are stopped while reading (byte-wise access)"""
+    ctrl = debugger.read_data(PERF_CTRL_ADDR, 4)
+    if ctrl is None or not debugger.write_data(PERF_CTRL_ADDR, bytes(4)):
+        return None
+    raw = debugger.read_data(PERF_CTRL_ADDR + 4, 4 * len(PERF_NAMES))
+    if not debugger.write_data(PERF_CTRL_ADDR, bytes([ctrl[0] & 1, 0, 0, 0])) or raw is None:
+        return None
+    values = struct.unpack(f"<{len(PERF_NAMES)}I", raw)
+    return dict(zip(PERF_NAMES, values))
+
+
+def print_perf(perf: dict):
+    cycles = perf["cycles"] or 1
+    for name in PERF_NAMES:
+        share = ""
+        if name in ("issue", "stall_raw", "stall_ex", "stall_frontend"):
+            share = f"  {100.0 * perf[name] / cycles:5.1f} %"
+        print(f"  {name:15s} {perf[name]:12d}{share}")
+    if perf["instret"]:
+        print(f"  CPI             {perf['cycles'] / perf['instret']:12.3f}")
+
+
+def reset_perf(debugger: UARTDebugger) -> bool:
+    """Clear and start the counters"""
+    return debugger.write_data(PERF_CTRL_ADDR, bytes([3, 0, 0, 0]))
+
+
 def run_tests(debugger: UARTDebugger):        
     print("\n--- Test 1: HALT ---")
     if debugger.halt():
@@ -560,6 +597,8 @@ def main():
     parser.add_argument('--halt', action='store_true', help='Halt the core')
     parser.add_argument('--resume', action='store_true', help='Resume core execution')
     parser.add_argument('--run-tests', action='store_true', help='Run protocol tests (WARNING: changes memory state)')
+    parser.add_argument('--perf', action='store_true', help='Print performance counters')
+    parser.add_argument('--perf-reset', action='store_true', help='Clear and start performance counters')
     
     parser.add_argument('--upload-firmware', metavar='filename.hex', 
                        help='Upload firmware to program memory (HEX format)')
@@ -578,7 +617,7 @@ def main():
     
     args = parser.parse_args()
     
-    commands = [args.reset, args.halt, args.resume, args.run_tests,
+    commands = [args.reset, args.halt, args.resume, args.run_tests, args.perf, args.perf_reset,
                 args.upload_firmware, args.dump_firmware,
                 args.upload_memory, args.dump_memory]
     
@@ -621,6 +660,21 @@ def main():
                 print("Failed to resume core")
                 success = False
                 
+        if args.perf:
+            print("\n--- Performance counters ---")
+            perf = read_perf(debugger)
+            if perf is None:
+                print("Failed to read counters")
+                success = False
+            else:
+                print_perf(perf)
+
+        if args.perf_reset:
+            print("\n--- Reset performance counters ---")
+            if not reset_perf(debugger):
+                print("Failed to reset counters")
+                success = False
+
         if args.run_tests:
             print("\n--- Running protocol tests ---")
             run_tests(debugger)

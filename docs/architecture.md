@@ -64,6 +64,8 @@ flowchart LR
 | `0x4000_0004` | таймер | счётчик микросекунд (50 тактов на тик) |
 | `0x4000_00F0` | `TEST_CTRL` | только симуляция: результат теста (`arx_core_tb`, `top_tb`) |
 | `0x4000_00F4` | `TEST_CONSOLE` | только симуляция: вывод символа |
+| `0x4000_0100` | `PERF_CTRL` | счётчики производительности: бит 0 — включены, запись бита 1 — обнулить |
+| `0x4000_0104`… | счётчики | 10 × 32 бит, только чтение: `cycles`, `issue`, `stall_raw`, `stall_ex`, `stall_frontend`, `instret`, `redirect`, `mdu_wait`, `mem_wait`, `wb_wait` |
 | `0x6000_0000` | JTAG-UART data | `altera_avalon_jtag_uart` |
 | `0x6000_0004` | JTAG-UART control | `WSPACE` в битах 31:16 |
 | `0x6000_0010` | PIO | светодиоды `LEDR[7:4]` |
@@ -162,9 +164,29 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | `units/` (ядро) | `redir_epoch_unit`, `halt_ctrl` |
 | `common/` | `pipe_stage_ctrl`, `mem_req_hold` (запрос держится до `ready`), `fifo`, `mem_req_if`, `mem_resp_if` |
 
+### Счётчики производительности
+
+Ядро выдаёт события `dbg_perf` (`perf_t`), `perf_counters` в `peripherals`
+считает их, пока счётчики включены и ядро не остановлено. Каждый такт
+классифицируется на границе ID → EX ровно одним из четырёх способов, так что
+`issue + stall_raw + stall_ex + stall_frontend = cycles`:
+
+| Счётчик | Такт, когда |
+|---|---|
+| `issue` | инструкция уходит из ID в EX |
+| `stall_raw` | ID ждёт регистр-источник (scoreboard) |
+| `stall_ex` | ID готов, EX не принимает (MDU, память дальше по конвейеру) |
+| `stall_frontend` | в ID нечего выдать: ждёт инструкцию из памяти или отбрасывает старую эпоху после перехода |
+
+Дополнительно: `instret` (инструкции, покинувшие WB), `redirect` (переходы),
+`mdu_wait`, `mem_wait`, `wb_wait` (такты ожидания в EX, MEM, WB). Читать
+согласованно — остановив счётчики (`arx_perf_stop`, `uart_debug.py --perf`
+делает это сам).
+
 Отладочные выходы `arx_core`: `dbg_x[18]` (регистры x0–x17) и `dbg_pipe`
 (`dbg_pipe_t`: PC и valid каждой стадии), `dbg_commit` (`commit_t`: инструкция,
-покидающая WB, — PC, `rd`, значение; для трассы коммитов и счётчиков).
+покидающая WB, — PC, `rd`, значение; для трассы коммитов), `dbg_perf`
+(события для счётчиков производительности).
 
 Порты стадий: `up_valid_i / up_ready_o / up_data_i` (от предыдущей) и
 `down_valid_o / down_ready_i / down_data_o` (к следующей). Структуры данных

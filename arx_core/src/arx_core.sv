@@ -16,7 +16,8 @@ module arx_core
 
     output logic      [XLEN-1:0] dbg_x     [18],
     output dbg_pipe_t            dbg_pipe,
-    output commit_t              dbg_commit
+    output commit_t              dbg_commit,
+    output perf_t                dbg_perf
 );
 
   logic fetch_en;
@@ -27,6 +28,12 @@ module arx_core
   logic ex_busy;
   logic mem_busy;
   logic wb_busy;
+
+  logic id_stall_raw;
+  logic id_stall_ex;
+  logic ex_stall;
+  logic mem_stall;
+  logic wb_stall;
 
   logic if2id_valid;
   logic if2id_ready;
@@ -126,7 +133,9 @@ module arx_core
       .dbg_used_regs_o(id_dbg_used_regs_out),
       .dbg_x_o(dbg_x),
 
-      .busy_o(id_busy)
+      .busy_o(id_busy),
+      .perf_stall_raw_o(id_stall_raw),
+      .perf_stall_ex_o(id_stall_ex)
   );
 
   // EXECUTE STAGE
@@ -149,7 +158,8 @@ module arx_core
       .redir_o(redirect_req),
       .redir_pc_o(redirect_pc_req),
 
-      .busy_o(ex_busy)
+      .busy_o (ex_busy),
+      .stall_o(ex_stall)
   );
 
   // MEMORY STAGE
@@ -171,7 +181,8 @@ module arx_core
 
       .mem_req(ram_req),
 
-      .busy_o(mem_busy)
+      .busy_o (mem_busy),
+      .stall_o(mem_stall)
   );
 
   // WRITEBACK STAGE
@@ -191,7 +202,8 @@ module arx_core
       .pc_o(dbg_pipe.pc_wb),
       .commit_o(dbg_commit),
 
-      .busy_o(wb_busy)
+      .busy_o (wb_busy),
+      .stall_o(wb_stall)
   );
 
   // HALT controls
@@ -210,10 +222,25 @@ module arx_core
       .halted_o  (halted)
   );
 
-  assign dbg_pipe.vld_if  = if_busy;
-  assign dbg_pipe.vld_id  = id_busy;
-  assign dbg_pipe.vld_ex  = ex_busy;
-  assign dbg_pipe.vld_mem = mem_busy;
-  assign dbg_pipe.vld_wb  = wb_busy;
+  // PERFORMANCE EVENTS
+
+  logic id_issue;
+  assign id_issue                = id2ex_valid & id2ex_ready;
+
+  assign dbg_perf.issue          = id_issue;
+  assign dbg_perf.stall_raw      = id_stall_raw;
+  assign dbg_perf.stall_ex       = id_stall_ex;
+  assign dbg_perf.stall_frontend = ~(id_issue | id_stall_raw | id_stall_ex);
+  assign dbg_perf.commit         = dbg_commit.valid;
+  assign dbg_perf.redirect       = redirect_req;
+  assign dbg_perf.mdu_wait       = ex_stall;
+  assign dbg_perf.mem_wait       = mem_stall;
+  assign dbg_perf.wb_wait        = wb_stall;
+
+  assign dbg_pipe.vld_if         = if_busy;
+  assign dbg_pipe.vld_id         = id_busy;
+  assign dbg_pipe.vld_ex         = ex_busy;
+  assign dbg_pipe.vld_mem        = mem_busy;
+  assign dbg_pipe.vld_wb         = wb_busy;
 
 endmodule

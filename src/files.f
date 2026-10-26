@@ -4,6 +4,7 @@ bus/simple_dev_port.sv
 bus/mem_if_gate.sv
 bus/mem_if_to_avalon.sv
 periph/timer.sv
+periph/perf_counters.sv
 periph/peripherals.sv
 periph/seven_seg_ind.sv
 periph/hex_display.sv

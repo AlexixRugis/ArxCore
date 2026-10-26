@@ -103,6 +103,16 @@ cmake -S software/dhrystone21 -B software/build_dhrystone && cmake --build softw
    `tools/uart_debug.py --help`; `tools/read_out_buf_fpga.sh <elf>` читает
    буфер `out_buf` программы из RAM.
 
+4. Счётчики производительности (такты, инструкции, CPI, причины простоев):
+
+   ```bash
+   tools/uart_debug.py --port /dev/ttyUSB0 --perf-reset   # обнулить и запустить
+   tools/uart_debug.py --port /dev/ttyUSB0 --perf         # прочитать
+   ```
+
+   Из программы — `software/arx_hal/arx_perf.h` (`arx_perf_reset`,
+   `arx_perf_stop`, `arx_perf_read`).
+
 Органы управления на плате:
 
 | | |

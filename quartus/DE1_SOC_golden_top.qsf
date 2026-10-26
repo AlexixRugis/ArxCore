@@ -835,6 +835,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../src/bus/simple_dev_port.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/bus/mem_if_gate.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/bus/mem_if_to_avalon.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/periph/timer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/periph/perf_counters.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/periph/peripherals.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/periph/seven_seg_ind.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/periph/hex_display.sv

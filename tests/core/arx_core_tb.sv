@@ -1,4 +1,5 @@
 `timescale 1ns / 100ps
+`default_nettype none
 
 module arx_core_tb;
 
@@ -135,11 +136,15 @@ module arx_core_tb;
       .dev_rdata_i(ram_val)
   );
 
+  pipeline_pkg::perf_t dbg_perf;
+
   peripherals periph (
-      .clk  (clk),
+      .clk(clk),
       .arstn(arstn),
-      .req  (xb_slv_req[2]),
-      .resp (xb_slv_resp[2]),
+      .req(xb_slv_req[2]),
+      .resp(xb_slv_resp[2]),
+      .core_running_i(~halted),
+      .perf_events_i(dbg_perf),
       .out_1(out_1)
   );
 
@@ -162,7 +167,8 @@ module arx_core_tb;
 
       .dbg_x   (dbg_x),
       .dbg_pipe  (dbg_pipe),
-      .dbg_commit(dbg_commit)
+      .dbg_commit(dbg_commit),
+      .dbg_perf  (dbg_perf)
   );
 
   // -----------
@@ -273,3 +279,5 @@ module arx_core_tb;
   // -----------
 
 endmodule
+
+`default_nettype wire
