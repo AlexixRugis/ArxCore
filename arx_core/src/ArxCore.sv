@@ -194,15 +194,13 @@ module ArxCore (
       .clk  (clk),
       .arstn(arstn),
 
-      .valid_in(id2ex_valid),
-      .ready_in(id2ex_ready),
+      .up_valid_i(id2ex_valid),
+      .up_ready_o(id2ex_ready),
+      .up_data_i (id2ex_data),
 
-      .data_in(id2ex_data),
-
-      .valid_out(ex2mem_valid),
-      .ready_out(ex2mem_ready),
-
-      .data_out(ex2mem_data),
+      .down_valid_o(ex2mem_valid),
+      .down_ready_i(ex2mem_ready),
+      .down_data_o (ex2mem_data),
 
       .redir_o(redirect_req),
       .redir_pc_o(redirect_pc_req),

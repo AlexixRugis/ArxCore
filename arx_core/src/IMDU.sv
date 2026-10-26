@@ -40,9 +40,6 @@ module IMDU
   logic [XLEN-1:0] mul_res_out;
 
   IMUL #(XLEN) mul_inst (
-      .clk  (clk),
-      .arstn(arstn),
-
       .valid_in(mul_valid_in),
       .ready_in(mul_ready_in),
 
@@ -76,10 +73,16 @@ module IMDU
       .ready_out(ready_out)
   );
 
-  assign mul_valid_in = valid_in & ready_in & mul_op;
-  assign div_valid_in = valid_in & ready_in & ~mul_op;
+  // Умножитель комбинационный, поэтому умножение принимается только когда
+  // делитель свободен и его результат забран: выходы блоков не пересекаются
+  // и порядок результатов сохраняется.
+  logic div_idle;
+  assign div_idle = div_ready_in & ~div_valid_out;
 
-  assign ready_in = mul_ready_in & div_ready_in;
+  assign mul_valid_in = valid_in & mul_op & div_idle;
+  assign div_valid_in = valid_in & ~mul_op;
+
+  assign ready_in = mul_op ? (mul_ready_in & div_idle) : div_ready_in;
   assign valid_out = mul_valid_out | div_valid_out;
 
   assign res_out = mul_valid_out ? mul_res_out : (div_valid_out ? div_res_out : '0);

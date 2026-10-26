@@ -3,9 +3,6 @@ module IMUL
 #(
     parameter int unsigned XLEN = 32
 ) (
-    input logic clk,
-    input logic arstn,
-
     input  logic valid_in,
     output logic ready_in,
 
@@ -17,11 +14,6 @@ module IMUL
     output logic            valid_out,
     input  logic            ready_out
 );
-
-  logic handshake_in;
-  logic handshake_out;
-  assign handshake_in  = valid_in & ready_in;
-  assign handshake_out = valid_out & ready_out;
 
   logic                     sign_arg_1;
   logic                     sign_arg_2;
@@ -76,20 +68,9 @@ module IMUL
     endcase
   end
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      valid_out <= 1'b0;
-      res_out   <= '0;
-    end else begin
-      if (handshake_in) begin
-        valid_out <= 1'b1;
-        res_out   <= mul_result;
-      end else if (handshake_out) begin
-        valid_out <= 1'b0;
-      end
-    end
-  end
-
-  assign ready_in = ~valid_out | ready_out;
+  // Комбинационный: результат готов в такте запроса
+  assign res_out   = mul_result;
+  assign valid_out = valid_in;
+  assign ready_in  = ready_out;
 
 endmodule
