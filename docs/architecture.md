@@ -1,0 +1,143 @@
+# Архитектура ArxCore
+
+## SoC
+
+```mermaid
+flowchart LR
+    subgraph core["ArxCore (RV32IM)"]
+        IF["InsnFetch"]
+        MEM["MemStage / WriteBackStage"]
+    end
+
+    DBG["DebugModule"]
+    HOST(["ПК: tools/uart_debug.py"]) <-->|"UART 115200 8E2"| DBG
+
+    IF -->|"mem_req / mem_resp"| G0["mem_if_gate (sw[3])"]
+    MEM -->|"mem_req / mem_resp"| G1["mem_if_gate (sw[3])"]
+
+    G0 --> XB{{"crossbar 3 x 4"}}
+    G1 --> XB
+    DBG --> XB
+
+    XB --> ROM["ROM 256 КБ<br/>0x0000_0000<br/>altsyncram, порт B"]
+    XB --> RAM["RAM 128 КБ<br/>0x2000_0000<br/>altsyncram"]
+    XB --> PER["peripherals<br/>0x4000_0000<br/>out_1, таймер"]
+    XB --> AV["mem_if_to_avalon<br/>0x6000_0000"]
+    AV --> JTAG["jtag_uart (Platform Designer)<br/>JTAG-UART, PIO"]
+
+    DBG -.->|"halt / resume / soft reset"| core
+```
+
+Все соединения память ↔ ядро ↔ отладчик идут через одну пару интерфейсов
+`mem_req_if` / `mem_resp_if` (`arx_core/src/mem_req_if.sv`, `mem_resp_if.sv`):
+
+| Канал | Сигналы | Направление |
+|---|---|---|
+| запрос | `valid`, `ready`, `id`, `addr`, `we`, `be`, `wdata` | master → slave |
+| ответ | `valid`, `ready`, `id`, `we`, `error`, `rdata` | slave → master |
+
+Ответ приходит на каждый запрос, включая запись. Адрес байтовый, выровненный
+на слово; ширина доступа задаётся `be`.
+
+### Кроссбар (`src/crossbar/crossbar.sv`)
+
+- Регион slave'а `n`: `(addr & MASKS[n]) == BASES[n]`; адрес вне карты
+  обслуживает встроенный error-slave (`resp.error = 1`).
+- Master держит запросы к одному slave, пока у него есть незавершённые;
+  slave обслуживает одного master, пока у него есть незавершённые; выбор
+  master'а на свободный slave — round-robin. Так ответы не переупорядочиваются
+  без использования `id`.
+- До `MAX_OUT` незавершённых запросов на master и на slave.
+
+### Карта памяти
+
+| Адрес | Устройство | Примечание |
+|---|---|---|
+| `0x0000_0000` | ROM 256 КБ | код и `.rodata`; запись — только отладчиком (`WRITE_PROG`) |
+| `0x2000_0000` | RAM 128 КБ | `.data`, `.bss`, куча, стек (`software/arx_hal/linker.ld`) |
+| `0x4000_0000` | `out_1` | регистр вывода, на семисегментный индикатор |
+| `0x4000_0004` | таймер | счётчик микросекунд (50 тактов на тик) |
+| `0x4000_00F0` | `TEST_CTRL` | только симуляция: результат теста (`ArxCore_tb`, `top_tb`) |
+| `0x4000_00F4` | `TEST_CONSOLE` | только симуляция: вывод символа |
+| `0x6000_0000` | JTAG-UART data | `altera_avalon_jtag_uart` |
+| `0x6000_0004` | JTAG-UART control | `WSPACE` в битах 31:16 |
+| `0x6000_0010` | PIO | светодиоды `LEDR[7:4]` |
+
+### Отладчик (`src/DebugModule`)
+
+Пакет `[CMD][ID][LEN][DATA…]`, ответ `[STATUS][ID][LEN][DATA…]`.
+Адреса в командах — big-endian, абсолютные.
+
+| CMD | Команда | Данные |
+|---|---|---|
+| `0x00` | HALT | — |
+| `0x01` | RESUME | — |
+| `0x02` / `0x04` | READ_PROG / READ_DATA | адрес (4), длина (1) |
+| `0x03` / `0x05` | WRITE_PROG / WRITE_DATA | адрес (4), байты |
+| `0x06` | RESET | мягкий сброс ядра |
+| `0x07` | GET_STATE | ответ: бит 0 — ядро остановлено |
+
+Команды `*_PROG` и `*_DATA` выполняются одинаково — побайтовыми запросами
+в кроссбар от master'а отладчика (`req_ack_to_mem_if`).
+
+Линия UART: 8 бит данных, even parity, **2 стоп-бита**. Приёмник
+`altera_up_rs232` перезапускается только после полного кадра, поэтому с одним
+стоп-битом длинные пакеты на 115200 бод постепенно теряют синхронизацию.
+
+## Конвейер
+
+```mermaid
+flowchart LR
+    IF1["IF1<br/>PC, запрос"] --> IF2["IF2<br/>ответ (FIFO)"]
+    IF2 --> ID["ID<br/>декодер, regfile,<br/>scoreboard"]
+    ID --> EX["EX<br/>IALU, IMDU,<br/>ветвления"]
+    EX --> MEM["MEM<br/>запрос в память"]
+    MEM --> WB["WB<br/>ответ памяти,<br/>запись в regfile"]
+
+    EX -.->|"redirect + epoch"| IF1
+    EX -.->|"flush"| ID
+    WB -.->|"запись rd"| ID
+```
+
+- Пересылок данных нет: Decode держит счётчик незавершённых записей на
+  регистр (scoreboard) и стоит, пока у `rs1`/`rs2` он не ноль.
+- Ветвления и переходы вычисляются в EX. При переходе `redir_epoch_unit`
+  увеличивает эпоху: Fetch начинает с нового PC, Decode отбрасывает
+  инструкции старой эпохи.
+- Загрузка/сохранение: MEM выдаёт запрос, WB ждёт ответ. Запросы в полёте
+  могут перекрываться, ответы приходят по порядку.
+- Деление многотактное (33 такта), умножение комбинационное.
+
+### Шаблон стадии
+
+Каждая стадия хранит одну инструкцию во входном регистре. Логика valid/ready
+вынесена в `pipe_stage_ctrl`; стадия задаёт только `stall` и `flush`:
+
+```systemverilog
+pipe_stage_ctrl i_ctrl (
+    .clk, .arstn,
+    .up_valid_i(up_valid_i),     .up_ready_o(up_ready_o),
+    .down_valid_o(down_valid_o), .down_ready_i(down_ready_i),
+    .stall_i(stall),             // инструкция не может уйти в этом такте
+    .flush_i(flush),             // инструкция отменяется
+    .load_o(load), .fire_o(fire), .valid_o(valid)
+);
+
+always_ff @(posedge clk) if (load) data_ff <= up_data_i;
+```
+
+| Стадия | `stall` | `flush` |
+|---|---|---|
+| IF1 | запрос в память не принят | — (эпохи) |
+| IF2 | нет ответа памяти в FIFO | — (эпохи) |
+| ID | конфликт по scoreboard | redirect |
+| EX | MDU не готов | — |
+| MEM | запрос в память не принят | — |
+| WB | нет ответа памяти | — |
+
+Порты стадий: `up_valid_i / up_ready_o / up_data_i` (от предыдущей) и
+`down_valid_o / down_ready_i / down_data_o` (к следующей). Структуры данных
+между стадиями — `arx_core/src/include/PipelineTypes.sv`.
+
+> `docs/ArxCore.drawio` — исходная диаграмма; страница SoC в ней описывает
+> старую шину (Memory Interconnect, Load Store Unit) и не обновлена.
