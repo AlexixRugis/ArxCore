@@ -1,6 +1,6 @@
-import arx_core_config_pkg::*;
-
-module simple_dev_port (
+module simple_dev_port
+  import arx_core_config_pkg::*;
+(
     input logic clk,
     input logic arstn,
 
@@ -54,7 +54,7 @@ module simple_dev_port (
     end
   end
 
-  always_ff @(posedge clk or negedge arstn) begin
+  always_ff @(posedge clk) begin
     if (req_handshake) begin
       addr_ff <= req.addr;
       be_ff   <= req.be;

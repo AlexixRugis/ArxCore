@@ -786,23 +786,10 @@ set_global_assignment -name POWER_PRESET_COOLING_SOLUTION "23 MM HEAT SINK WITH 
 set_global_assignment -name POWER_BOARD_THERMAL_MODEL "NONE (CONSERVATIVE)"
 set_global_assignment -name EDA_SIMULATION_TOOL "Questa Altera FPGA (SystemVerilog)"
 set_global_assignment -name EDA_OUTPUT_DATA_FORMAT "SYSTEMVERILOG HDL" -section_id eda_simulation
-set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id ProcessorTb
-set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME ProcessorTb -section_id ProcessorTb
 set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005
 set_global_assignment -name VERILOG_SHOW_LMF_MAPPING_MESSAGES OFF
-set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id FetchStageTb
-set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME FetchStageTb -section_id FetchStageTb
-set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id ProgramCounterTb
-set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME ProgramCounterTb -section_id ProgramCounterTb
 set_global_assignment -name ENABLE_SIGNALTAP ON
 set_global_assignment -name USE_SIGNALTAP_FILE stp1.stp
-set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id InsnFetch_tb
-set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME InsnFetch_tb -section_id InsnFetch_tb
-set_global_assignment -name EDA_TEST_BENCH_FILE src/ProcessorTb.sv -section_id ProcessorTb
-set_global_assignment -name EDA_TEST_BENCH_FILE src/FetchStageTb.sv -section_id FetchStageTb
-set_global_assignment -name EDA_TEST_BENCH_FILE src/ProgramCounterTb.sv -section_id ProgramCounterTb
-set_global_assignment -name EDA_TEST_BENCH_FILE arx_core/tests/InsnFetch_tb.sv -section_id InsnFetch_tb
-set_global_assignment -name EDA_TEST_BENCH_FILE arx_core/src/InsnFetch.sv -section_id InsnFetch_tb
 set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id ArxCore_tb
 set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME ArxCore_tb -section_id ArxCore_tb
 set_global_assignment -name EDA_TEST_BENCH_FILE arx_core/tests/ArxCore_tb.sv -section_id ArxCore_tb
@@ -811,51 +798,58 @@ set_global_assignment -name EDA_GENERATE_FUNCTIONAL_NETLIST OFF -section_id eda_
 set_global_assignment -name EDA_GENERATE_FUNCTIONAL_NETLIST OFF -section_id eda_board_design_symbol
 set_global_assignment -name EDA_GENERATE_FUNCTIONAL_NETLIST OFF -section_id eda_board_design_signal_integrity
 set_global_assignment -name EDA_GENERATE_FUNCTIONAL_NETLIST OFF -section_id eda_board_design_boundary_scan
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/MemReqSplitter.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/ArxToAvalon.sv
-set_global_assignment -name QIP_FILE jtag_uart/synthesis/jtag_uart.qip
-set_global_assignment -name SIP_FILE jtag_uart/simulation/jtag_uart.sip
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IMUL.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IMDU.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IDIV.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/Timer.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/Peripherals.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/MemoryInterconnect.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/RamArbiter2to1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/arx_core_config_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/LoadStoreTypes.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/IALUTypes.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/BranchTypes.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/WriteBackStage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/IALUTypes.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/InstrTypes.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/include/PipelineTypes.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/mem_req_if.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/mem_resp_if.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/fifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/pipe_stage_ctrl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/redir_epoch_unit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/mem_op_req_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/mem_op_resp_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/RegisterFile.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/MemStage.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnFetch.sv
-set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnDecodeStage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnDecoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IALU.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IMUL.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IDIV.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/IMDU.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnFetch.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/InsnDecodeStage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/ExecStage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/MemStage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/WriteBackStage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE arx_core/src/ArxCore.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/ResetController.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/crossbar/mem_map_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/crossbar/crossbar.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/simple_dev_port.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/mem_if_gate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/mem_if_to_avalon.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/Timer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/peripherals.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/SevenSegmentInd.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/ValidReadyDelay.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/DebugMemoryBridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/ResetController.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/ByteToWordAddrConverter.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/PacketParser.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/PacketBuffer.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/DebugModule.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/DebugMemoryCopier.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/ByteToWordAddrConverter.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/RamPort.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/req_ack_to_mem_if.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/DebugModule/DebugModule.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/top.sv
+set_global_assignment -name QIP_FILE jtag_uart/synthesis/jtag_uart.qip
+set_global_assignment -name SIP_FILE jtag_uart/simulation/jtag_uart.sip
 set_global_assignment -name QSYS_FILE uart.qsys
-set_global_assignment -name SYSTEMVERILOG_FILE src/UartMemInit.sv
 set_global_assignment -name MIF_FILE rom.mif
 set_global_assignment -name VERILOG_FILE DE1_SOC_golden_top.v
 set_global_assignment -name SIP_FILE uart/simulation/uart.sip
 set_global_assignment -name QIP_FILE uart/synthesis/uart.qip
-set_global_assignment -name SYSTEMVERILOG_FILE src/top.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/SevenSegmentInd.sv
-set_global_assignment -name SYSTEMVERILOG_FILE src/mmio.sv
 set_global_assignment -name SDC_FILE DE1_SOC_golden_top.sdc
 set_global_assignment -name QIP_FILE ram.qip
 set_global_assignment -name QIP_FILE rom.qip
-set_global_assignment -name SYSTEMVERILOG_FILE src/RomPort.sv
 set_global_assignment -name SIGNALTAP_FILE stp1.stp
-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
 set_global_assignment -name SLD_FILE db/stp1_auto_stripped.stp
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

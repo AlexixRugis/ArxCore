@@ -36,7 +36,7 @@ module peripherals (
       .value(timer_value)
   );
 
-  always_ff @(posedge clk or negedge arstn) begin
+  always_ff @(posedge clk) begin
     case (address[27:0])
       28'd0:   out_data_ff <= out_1;
       28'd4:   out_data_ff <= timer_value;
@@ -47,8 +47,7 @@ module peripherals (
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       out_1 <= 32'b0;
-    end
-    begin
+    end else begin
       // TODO: make address calc more clean
       if (write_en & (address[27:0] == 28'b0)) begin
         if (write_mask[0]) out_1[7:0] <= data[7:0];
