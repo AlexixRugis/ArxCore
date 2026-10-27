@@ -92,7 +92,7 @@ module fetch_stage
   );
 
   // Input 0: redirect, input 1: sequential PC (always available)
-  eb_merge #(
+  el_merge #(
       .N(2)
   ) i_pc_merge (
       .up_valid_i({1'b1, redir_q_valid}),
@@ -105,7 +105,7 @@ module fetch_stage
 
   assign redir_q_ready = src_ready[0];
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_halt_gate (
       .up_valid_i({fetch_en_i, src_valid}),
@@ -123,7 +123,7 @@ module fetch_stage
 
   // STAGE
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 
@@ -158,7 +158,7 @@ module fetch_stage
   // FORK: memory request and the {pc, epoch} entry for decode fire
   // independently; the next PC is loaded once both are done.
 
-  eb_fork #(
+  el_fork #(
       .N(2)
   ) i_fork (
       .clk  (clk),

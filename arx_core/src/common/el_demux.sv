@@ -1,7 +1,7 @@
 // Demux: the input token goes to the one output selected by sel_i.
 // Data is not routed here: outputs read the source data directly.
 //   sel_i - output index; must not depend on the ready signals
-module eb_demux #(
+module el_demux #(
     parameter int unsigned N     = 2,
     parameter int unsigned SEL_W = (N > 1) ? $clog2(N) : 1
 ) (

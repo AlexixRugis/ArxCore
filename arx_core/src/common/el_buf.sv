@@ -1,7 +1,7 @@
 // Valid/ready control of a one-entry stage register (elastic buffer).
 // The stage keeps its own data register: if (load_o) data_ff <= up_data_i;
-// Waiting conditions are expressed by the eb_* primitives after the register.
-module pipe_stage_ctrl (
+// Waiting conditions are expressed by the el_* primitives after the register.
+module el_buf (
     input logic clk,
     input logic arstn,
 

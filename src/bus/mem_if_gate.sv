@@ -13,7 +13,7 @@ module mem_if_gate (
   logic [1:0] gate_ready;
   logic       gate_valid;
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_gate (
       .up_valid_i({en_i, up_req.valid}),

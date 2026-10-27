@@ -2,7 +2,7 @@
 // on its own; the input is consumed once all enabled outputs have fired.
 // Data is not routed here: outputs read the source data directly.
 //   en_i - outputs that take this token (sampled with up_valid_i, held with it)
-module eb_fork #(
+module el_fork #(
     parameter int unsigned N = 2
 ) (
     input logic clk,

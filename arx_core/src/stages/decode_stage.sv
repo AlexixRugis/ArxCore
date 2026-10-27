@@ -85,7 +85,7 @@ module decode_stage
     end
   end
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 
@@ -109,7 +109,7 @@ module decode_stage
 
   // ENTRY: pc/epoch joined with its memory response
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_entry_join (
       .up_valid_i({insn_valid_i, stage_valid}),
@@ -121,7 +121,7 @@ module decode_stage
   );
 
   // Output 0: stale entry, dropped; output 1: issue
-  eb_demux #(
+  el_demux #(
       .N(2)
   ) i_route (
       .up_valid_i(entry_valid),
@@ -137,7 +137,7 @@ module decode_stage
   // Issue waits for the source operands (scoreboard)
   logic [1:0] issue_ready;
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_issue_join (
       .up_valid_i({~need_stall, route_valid[1]}),

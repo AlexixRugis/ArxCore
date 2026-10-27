@@ -2,7 +2,7 @@
 // consumed together with the output. Data is not merged here: the consumer
 // reads the inputs directly.
 //   en_i - inputs this token needs; must not depend on the ready signals
-module eb_join #(
+module el_join #(
     parameter int unsigned N = 2
 ) (
     input  logic [N-1:0] up_valid_i,

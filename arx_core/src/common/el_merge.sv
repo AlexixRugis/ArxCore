@@ -1,7 +1,7 @@
 // Merge: one of the valid inputs goes to the output, the lowest index wins.
 // Data is not routed here: the consumer selects it by sel_o. No fairness:
 // use where inputs never compete or the priority is intended.
-module eb_merge #(
+module el_merge #(
     parameter int unsigned N     = 2,
     parameter int unsigned SEL_W = (N > 1) ? $clog2(N) : 1
 ) (

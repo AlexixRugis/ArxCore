@@ -44,7 +44,7 @@ module imdu
   logic [1:0] mul_join_ready;
   logic       div_idle;
 
-  eb_demux #(
+  el_demux #(
       .N(2)
   ) i_route (
       .up_valid_i(valid_in),
@@ -61,7 +61,7 @@ module imdu
   logic            mul_ready_out;
   logic [XLEN-1:0] mul_res_out;
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_mul_join (
       .up_valid_i({div_idle, route_valid[1]}),
@@ -115,7 +115,7 @@ module imdu
 
   logic res_sel;
 
-  eb_merge #(
+  el_merge #(
       .N(2)
   ) i_res_merge (
       .up_valid_i({div_valid_out, mul_valid_out}),

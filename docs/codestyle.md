@@ -118,8 +118,8 @@ Questa и Verilator это принимают, Quartus — нет:
   Quartus проверять отсутствие предупреждения `332125` (combinational loop).
 - Память и устройства — через `mem_req_if` / `mem_resp_if`: ответ на каждый
   запрос (включая запись), адрес байтовый, ширина доступа — `be`.
-- Стадия конвейера — регистр `pipe_stage_ctrl` и примитивы `eb_fork`,
-  `eb_join`, `eb_demux`, `eb_merge`
+- Стадия конвейера — регистр `el_buf` и примитивы `el_fork`,
+  `el_join`, `el_demux`, `el_merge`
   (см. [architecture.md](architecture.md#шаблон-стадии)); условия ожидания
   выражаются каналами и масками `en_i`/`sel_i`. Маски и `sel_i` не должны
   зависеть от `ready`.

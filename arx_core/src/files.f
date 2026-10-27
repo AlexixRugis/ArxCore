@@ -7,11 +7,11 @@ include/pipeline_pkg.sv
 common/mem_req_if.sv
 common/mem_resp_if.sv
 common/fifo.sv
-common/pipe_stage_ctrl.sv
-common/eb_fork.sv
-common/eb_join.sv
-common/eb_demux.sv
-common/eb_merge.sv
+common/el_buf.sv
+common/el_fork.sv
+common/el_join.sv
+common/el_demux.sv
+common/el_merge.sv
 units/redir_epoch_unit.sv
 units/mem_op_req_decoder.sv
 units/mem_op_resp_decoder.sv

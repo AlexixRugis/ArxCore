@@ -132,13 +132,16 @@ flowchart LR
 
 ### Шаблон стадии
 
-Стадия — граф из входного регистра и эластичных примитивов (`common/eb_*`),
-соединённых каналами valid/ready. Регистр стадии — `pipe_stage_ctrl` (одна
-инструкция, эластичный буфер; условий ожидания в нём нет — их задают
-примитивы после регистра):
+Стадия — граф из входного регистра и эластичных примитивов (`common/el_*`),
+соединённых каналами valid/ready. Префикс `el_` — elastic; названия
+примитивов следуют терминологии синхронных эластичных схем (Cortadella,
+Kishinevsky, «SELF: Synchronous Elastic Flow»): буфер — elastic buffer,
+fork / join / merge — эластичные контроллеры. Регистр стадии — `el_buf`
+(одна инструкция; условий ожидания в нём нет — их задают примитивы после
+регистра):
 
 ```systemverilog
-pipe_stage_ctrl i_ctrl (
+el_buf i_buf (
     .clk, .arstn,
     .up_valid_i(up_valid_i),    .up_ready_o(up_ready_o),
     .down_valid_o(stage_valid), .down_ready_i(stage_ready),
@@ -148,15 +151,16 @@ pipe_stage_ctrl i_ctrl (
 always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 ```
 
-Примитивы передают только рукопожатие; данные потребители берут из
-источника напрямую:
+Примитивы передают только рукопожатие (`el_buf` хранит только valid);
+данные потребители берут из источника напрямую:
 
 | Модуль | Назначение |
 |---|---|
-| `eb_fork` | eager fork: токен уходит на все выходы из маски `en_i`, каждый выход принимает его независимо, вход освобождается, когда приняли все |
-| `eb_join` | join: выход есть, когда есть токены на всех входах из маски `en_i`; входы забираются вместе с выходом |
-| `eb_demux` | токен уходит на один выход по `sel_i` |
-| `eb_merge` | на выход уходит один из входов с токеном, младший индекс в приоритете; `sel_o` выбирает данные |
+| `el_buf` | elastic buffer: регистр на одну запись, `up_ready = ~valid \| down_ready` |
+| `el_fork` | eager fork: токен уходит на все выходы из маски `en_i`, каждый выход принимает его независимо, вход освобождается, когда приняли все |
+| `el_join` | join: выход есть, когда есть токены на всех входах из маски `en_i`; входы забираются вместе с выходом |
+| `el_demux` | токен уходит на один выход по `sel_i` |
+| `el_merge` | на выход уходит один из входов с токеном, младший индекс в приоритете; `sel_o` выбирает данные |
 
 | Стадия | Граф |
 |---|---|
@@ -175,7 +179,7 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | `units/` (EX) | `operand_mux`, `ialu`, `imdu` (`imul`, `idiv`), `branch_unit` (условие перехода и адрес) |
 | `units/` (MEM/WB) | `mem_op_req_decoder`, `mem_op_resp_decoder` |
 | `units/` (ядро) | `redir_epoch_unit`, `halt_ctrl` |
-| `common/` | `pipe_stage_ctrl`, `eb_fork`, `eb_join`, `eb_demux`, `eb_merge`, `fifo`, `mem_req_if`, `mem_resp_if` |
+| `common/` | `el_buf`, `el_fork`, `el_join`, `el_demux`, `el_merge`, `fifo`, `mem_req_if`, `mem_resp_if` |
 
 ### Счётчики производительности
 

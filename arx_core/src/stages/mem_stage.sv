@@ -32,7 +32,7 @@ module mem_stage
   logic    stage_ready;
   ex2mem_t data_ff;
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 
@@ -77,7 +77,7 @@ module mem_stage
 
   logic mem_req_valid;
 
-  eb_fork #(
+  el_fork #(
       .N(2)
   ) i_fork (
       .clk  (clk),

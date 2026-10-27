@@ -27,7 +27,7 @@ module simple_dev_port
   logic req_ready;
   logic resp_valid;
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 

@@ -39,7 +39,7 @@ module valid_ready_delay #(
       // Join with the "delay elapsed" token
       logic [1:0] gate_ready;
 
-      eb_join #(
+      el_join #(
           .N(2)
       ) i_gate (
           .up_valid_i({pass_en, master_valid}),

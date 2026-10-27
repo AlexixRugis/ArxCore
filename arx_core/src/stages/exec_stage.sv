@@ -34,7 +34,7 @@ module exec_stage
   logic   stage_ready;
   id2ex_t data_ff;
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 
@@ -103,7 +103,7 @@ module exec_stage
   logic            mdu_valid_out;
   logic [XLEN-1:0] imdu_res;
 
-  eb_fork #(
+  el_fork #(
       .N(2)
   ) i_fork (
       .clk  (clk),
@@ -135,7 +135,7 @@ module exec_stage
       .ready_out(join_ready[1])
   );
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_join (
       .up_valid_i({mdu_valid_out, fork_valid[0]}),
@@ -182,7 +182,7 @@ module exec_stage
       .redir_pc_o (redir_pc_o)
   );
 
-  eb_fork #(
+  el_fork #(
       .N(2)
   ) i_out_fork (
       .clk  (clk),

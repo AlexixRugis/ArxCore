@@ -34,7 +34,7 @@ module writeback_stage
   logic    stage_ready;
   mem2wb_t data_ff;
 
-  pipe_stage_ctrl i_ctrl (
+  el_buf i_buf (
       .clk  (clk),
       .arstn(arstn),
 
@@ -61,7 +61,7 @@ module writeback_stage
 
   logic mem_resp_ready;
 
-  eb_join #(
+  el_join #(
       .N(2)
   ) i_join (
       .up_valid_i({mem_resp.valid, stage_valid}),

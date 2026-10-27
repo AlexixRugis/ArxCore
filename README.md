@@ -23,7 +23,7 @@
 ```
 arx_core/src/        ядро RISC-V
   include/           пакеты (конфигурация, типы конвейера, коды операций)
-  common/            FIFO, регистр стадии, эластичные примитивы eb_*, интерфейсы mem_req_if/mem_resp_if
+  common/            FIFO, регистр стадии, эластичные примитивы el_*, интерфейсы mem_req_if/mem_resp_if
   units/             ALU, MDU, регистровый файл, декодеры, scoreboard, branch_unit
   stages/            стадии конвейера IF, ID, EX, MEM, WB
   files.f            список исходников ядра в порядке компиляции
