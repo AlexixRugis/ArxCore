@@ -808,7 +808,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/mem_req_if
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/mem_resp_if.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/pipe_stage_ctrl.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/mem_req_hold.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/eb_fork.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/eb_join.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/eb_demux.sv

@@ -8,7 +8,6 @@ common/mem_req_if.sv
 common/mem_resp_if.sv
 common/fifo.sv
 common/pipe_stage_ctrl.sv
-common/mem_req_hold.sv
 common/eb_fork.sv
 common/eb_join.sv
 common/eb_demux.sv

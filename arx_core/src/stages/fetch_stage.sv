@@ -1,7 +1,8 @@
 // Fetch stage: PC select and memory request.
-// down_* carries {pc, epoch} once memory accepts the request, insn_* carries the
-// responses in the same order. Every down_* entry has exactly one insn_* response,
-// which decode pops even if the instruction was redirected away.
+// The stage register forks into the memory request and down_* ({pc, epoch});
+// insn_* carries the responses in the same order. Every down_* entry has exactly
+// one insn_* response, which decode pops even if the instruction was redirected
+// away.
 module fetch_stage
   import arx_core_config_pkg::*, pipeline_pkg::*;
 (
@@ -17,10 +18,11 @@ module fetch_stage
     mem_resp_if.slave mem_resp,
     // -----------------
 
-    // PC SETTING
-    input logic redir_i,
-    input logic [ADDR_WIDTH-1:0] redir_pc_i,
-    input logic [EPOCH_WIDTH-1:0] epoch_i,
+    // REDIRECT CHANNEL
+    input  logic                   redir_valid_i,
+    output logic                   redir_ready_o,
+    input  logic [ ADDR_WIDTH-1:0] redir_pc_i,
+    input  logic [EPOCH_WIDTH-1:0] redir_epoch_i,
     // -----------------
 
     // TO DECODE: PC/EPOCH
@@ -43,9 +45,12 @@ module fetch_stage
   logic [ADDR_WIDTH-1:0] redir_pc_ff;
   logic [EPOCH_WIDTH-1:0] redir_epoch_ff;
 
+  logic redir_fire;
+
   logic load;
   logic valid;
-  logic stall;
+  logic stage_valid;
+  logic stage_ready;
 
   logic [2:0] pc_incr_ff;
   logic [ADDR_WIDTH-1:0] pc_ff;
@@ -53,25 +58,30 @@ module fetch_stage
   logic [EPOCH_WIDTH-1:0] epoch_ff;
   logic [EPOCH_WIDTH-1:0] epoch_next;
 
-  logic mem_req_vld;
-  logic mem_req_pending;
+  logic mem_req_valid;
 
-  // REDIR: keep a redirect that arrives while the stage cannot load a new PC
+  // REDIR: one-entry input buffer of the redirect channel, keeps a redirect
+  // that arrives while the stage cannot load a new PC. Another redirect cannot
+  // come before that PC is fetched, so ready never blocks in practice; it
+  // depends on the register only to avoid a loop through the pipeline ready.
+
+  assign redir_ready_o = ~redir_pending_ff;
+  assign redir_fire    = redir_valid_i & redir_ready_o;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       redir_pending_ff <= 1'b0;
     end else if (load) begin
       redir_pending_ff <= 1'b0;
-    end else if (redir_i) begin
+    end else if (redir_fire) begin
       redir_pending_ff <= 1'b1;
     end
   end
 
   always_ff @(posedge clk) begin
-    if (redir_i) begin
+    if (redir_fire) begin
       redir_pc_ff    <= redir_pc_i;
-      redir_epoch_ff <= epoch_i;
+      redir_epoch_ff <= redir_epoch_i;
     end
   end
 
@@ -84,10 +94,10 @@ module fetch_stage
       .up_valid_i(fetch_en_i),
       .up_ready_o(),
 
-      .down_valid_o(down_valid_o),
-      .down_ready_i(down_ready_i),
+      .down_valid_o(stage_valid),
+      .down_ready_i(stage_ready),
 
-      .stall_i(stall),
+      .stall_i(1'b0),
       .flush_i(1'b0),
 
       .load_o (load),
@@ -95,8 +105,8 @@ module fetch_stage
       .valid_o(valid)
   );
 
-  assign pc_next = redir_i ? redir_pc_i : redir_pending_ff ? redir_pc_ff : (pc_ff + pc_incr_ff);
-  assign epoch_next = redir_i ? epoch_i : redir_pending_ff ? redir_epoch_ff : epoch_ff;
+  assign pc_next = redir_fire ? redir_pc_i : redir_pending_ff ? redir_pc_ff : (pc_ff + pc_incr_ff);
+  assign epoch_next = redir_fire ? redir_epoch_i : redir_pending_ff ? redir_epoch_ff : epoch_ff;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
@@ -116,19 +126,24 @@ module fetch_stage
     end
   end
 
-  // The entry moves to decode once the request is accepted
-  mem_req_hold i_req_hold (
-      .clk      (clk),
-      .arstn    (arstn),
-      .start_i  (load),
-      .ready_i  (mem_req.ready),
-      .valid_o  (mem_req_vld),
-      .pending_o(mem_req_pending)
+  // FORK: memory request and the {pc, epoch} entry for decode fire
+  // independently; the next PC is loaded once both are done.
+
+  eb_fork #(
+      .N(2)
+  ) i_fork (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .up_valid_i(stage_valid),
+      .up_ready_o(stage_ready),
+      .en_i      (2'b11),
+
+      .down_valid_o({mem_req_valid, down_valid_o}),
+      .down_ready_i({mem_req.ready, down_ready_i})
   );
 
-  assign stall = mem_req_pending;
-
-  assign mem_req.valid = mem_req_vld;
+  assign mem_req.valid = mem_req_valid;
   assign mem_req.addr  = pc_ff;
   assign mem_req.id    = '0;
   assign mem_req.we    = 1'b0;

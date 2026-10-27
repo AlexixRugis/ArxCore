@@ -47,22 +47,35 @@ module arx_core
   logic mem2wb_valid;
   logic mem2wb_ready;
 
-  logic redirect_req;
-  logic [ADDR_WIDTH-1:0] redirect_pc_req;
+  // Redirect channel EX -> epoch unit -> IF; the new epoch is also
+  // broadcast to decode
+  logic redir_ex_valid;
+  logic redir_ex_ready;
+  logic [ADDR_WIDTH-1:0] redir_ex_pc;
 
-  logic redirect_resp;
-  logic [ADDR_WIDTH-1:0] redirect_pc_resp;
-  logic [EPOCH_WIDTH-1:0] redirect_epoch_resp;
+  logic redir_if_valid;
+  logic redir_if_ready;
+  logic [ADDR_WIDTH-1:0] redir_if_pc;
+  logic [EPOCH_WIDTH-1:0] redir_if_epoch;
+
+  logic redirect;
+  logic [EPOCH_WIDTH-1:0] redirect_epoch;
 
   redir_epoch_unit i_redir_epoch_unit (
-      .clk(clk),
+      .clk  (clk),
       .arstn(arstn),
-      .redirect_i(redirect_req),
-      .pc_i(redirect_pc_req),
 
-      .redirect_o(redirect_resp),
-      .epoch_o(redirect_epoch_resp),
-      .pc_o(redirect_pc_resp)
+      .up_valid_i(redir_ex_valid),
+      .up_ready_o(redir_ex_ready),
+      .up_pc_i   (redir_ex_pc),
+
+      .down_valid_o(redir_if_valid),
+      .down_ready_i(redir_if_ready),
+      .down_pc_o   (redir_if_pc),
+      .down_epoch_o(redir_if_epoch),
+
+      .redir_o(redirect),
+      .epoch_o(redirect_epoch)
   );
 
   // FETCH STAGE
@@ -80,10 +93,11 @@ module arx_core
       .mem_resp(rom_resp),
       // -----------------
 
-      // PC SETTING
-      .redir_i(redirect_resp),
-      .redir_pc_i(redirect_pc_resp),
-      .epoch_i(redirect_epoch_resp),
+      // REDIRECT CHANNEL
+      .redir_valid_i(redir_if_valid),
+      .redir_ready_o(redir_if_ready),
+      .redir_pc_i   (redir_if_pc),
+      .redir_epoch_i(redir_if_epoch),
       // -----------------
 
       // OUT DATA
@@ -113,8 +127,8 @@ module arx_core
       .clk  (clk),
       .arstn(arstn),
 
-      .redir_i(redirect_resp),
-      .redir_epoch_i(redirect_epoch_resp),
+      .redir_i(redirect),
+      .redir_epoch_i(redirect_epoch),
 
       .up_valid_i(if2id_valid),
       .up_ready_o(if2id_ready),
@@ -155,8 +169,9 @@ module arx_core
       .down_ready_i(ex2mem_ready),
       .down_data_o (ex2mem_data),
 
-      .redir_o(redirect_req),
-      .redir_pc_o(redirect_pc_req),
+      .redir_valid_o(redir_ex_valid),
+      .redir_ready_i(redir_ex_ready),
+      .redir_pc_o   (redir_ex_pc),
 
       .busy_o (ex_busy),
       .stall_o(ex_stall)
@@ -232,7 +247,7 @@ module arx_core
   assign dbg_perf.stall_ex       = id_stall_ex;
   assign dbg_perf.stall_frontend = ~(id_issue | id_stall_raw | id_stall_ex);
   assign dbg_perf.commit         = dbg_commit.valid;
-  assign dbg_perf.redirect       = redirect_req;
+  assign dbg_perf.redirect       = redirect;
   assign dbg_perf.mdu_wait       = ex_stall;
   assign dbg_perf.mem_wait       = mem_stall;
   assign dbg_perf.wb_wait        = wb_stall;

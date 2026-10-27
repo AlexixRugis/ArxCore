@@ -17,7 +17,8 @@ module exec_stage
     // -----------
 
     // REDIRECT
-    output logic            redir_o,
+    output logic            redir_valid_o,
+    input  logic            redir_ready_i,
     output logic [XLEN-1:0] redir_pc_o,
     // -----------
 
@@ -28,7 +29,6 @@ module exec_stage
   // STAGE REGISTER
 
   logic   load;
-  logic   fire;
   logic   valid;
   logic   stage_valid;
   logic   stage_ready;
@@ -102,6 +102,8 @@ module exec_stage
   logic [     1:0] fork_valid;
   logic [     1:0] fork_ready;
   logic [     1:0] join_ready;
+  logic            res_valid;
+  logic            res_ready;
   logic            mdu_valid_out;
   logic [XLEN-1:0] imdu_res;
 
@@ -144,12 +146,11 @@ module exec_stage
       .up_ready_o(join_ready),
       .en_i      ({data_ff.mdu_en, 1'b1}),
 
-      .down_valid_o(down_valid_o),
-      .down_ready_i(down_ready_i)
+      .down_valid_o(res_valid),
+      .down_ready_i(res_ready)
   );
 
   assign fork_ready[0] = join_ready[0];
-  assign fire          = down_valid_o & down_ready_i;
 
   // -----------
 
@@ -168,9 +169,12 @@ module exec_stage
   // -----------
 
   // BRANCH UNIT
+  // The result goes to MEM; a taken branch or jump also sends a redirect.
+  // Both outputs fire independently.
+
+  logic taken;
 
   branch_unit i_branch_unit (
-      .fire_i     (fire),
       .cond_en_i  (data_ff.alu_en),
       .cond_i     (ialu_branch_en),
       .jump_en_i  (data_ff.pc_jump_en),
@@ -178,8 +182,22 @@ module exec_stage
       .pc_i       (data_ff.pc),
       .rs1_i      (data_ff.rs1),
       .imm_i      (data_ff.imm),
-      .redir_o    (redir_o),
+      .taken_o    (taken),
       .redir_pc_o (redir_pc_o)
+  );
+
+  eb_fork #(
+      .N(2)
+  ) i_out_fork (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .up_valid_i(res_valid),
+      .up_ready_o(res_ready),
+      .en_i      ({taken, 1'b1}),
+
+      .down_valid_o({redir_valid_o, down_valid_o}),
+      .down_ready_i({redir_ready_i, down_ready_i})
   );
 
   assign busy_o  = valid;
