@@ -41,49 +41,85 @@ module fetch_stage
     output logic busy_o
 );
 
-  logic redir_pending_ff;
-  logic [ADDR_WIDTH-1:0] redir_pc_ff;
-  logic [EPOCH_WIDTH-1:0] redir_epoch_ff;
+  logic                     load;
+  logic                     valid;
+  logic                     stage_valid;
+  logic                     stage_ready;
 
-  logic redir_fire;
+  logic   [            2:0] pc_incr_ff;
+  logic   [ ADDR_WIDTH-1:0] pc_ff;
+  logic   [ ADDR_WIDTH-1:0] pc_next;
+  logic   [EPOCH_WIDTH-1:0] epoch_ff;
+  logic   [EPOCH_WIDTH-1:0] epoch_next;
 
-  logic load;
-  logic valid;
-  logic stage_valid;
-  logic stage_ready;
+  logic                     mem_req_valid;
 
-  logic [2:0] pc_incr_ff;
-  logic [ADDR_WIDTH-1:0] pc_ff;
-  logic [ADDR_WIDTH-1:0] pc_next;
-  logic [EPOCH_WIDTH-1:0] epoch_ff;
-  logic [EPOCH_WIDTH-1:0] epoch_next;
+  // NEXT PC: {redirect, sequential PC} -> merge (redirect first)
+  //          -> join with fetch_en (halt) -> stage register
+  // The redirect channel has a one-entry input buffer that keeps a redirect
+  // arriving while the stage cannot load a new PC. Another redirect cannot come
+  // before that PC is fetched, so the buffer never blocks in practice; its
+  // ready depends on the fill level only to avoid a loop through the pipeline.
 
-  logic mem_req_valid;
+  logic                     redir_q_valid;
+  logic                     redir_q_ready;
+  if2id_t                   redir_q;
 
-  // REDIR: one-entry input buffer of the redirect channel, keeps a redirect
-  // that arrives while the stage cannot load a new PC. Another redirect cannot
-  // come before that PC is fetched, so ready never blocks in practice; it
-  // depends on the register only to avoid a loop through the pipeline ready.
+  logic   [            1:0] src_ready;
+  logic                     src_valid;
+  logic                     src_ready_join;
+  logic                     src_sel;
+  logic   [            1:0] gate_ready;
+  logic                     gate_valid;
+  logic                     stage_ready_in;
 
-  assign redir_ready_o = ~redir_pending_ff;
-  assign redir_fire    = redir_valid_i & redir_ready_o;
+  fifo #(
+      .DATA_W($bits(if2id_t)),
+      .DEPTH(1),
+      .BYPASS_EN(1),
+      .FULL_PASS_EN(0)
+  ) i_redir_buf (
+      .clk  (clk),
+      .rst_n(arstn),
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      redir_pending_ff <= 1'b0;
-    end else if (load) begin
-      redir_pending_ff <= 1'b0;
-    end else if (redir_fire) begin
-      redir_pending_ff <= 1'b1;
-    end
-  end
+      .up_valid_i(redir_valid_i),
+      .up_ready_o(redir_ready_o),
+      .up_data_i ({redir_epoch_i, redir_pc_i}),
 
-  always_ff @(posedge clk) begin
-    if (redir_fire) begin
-      redir_pc_ff    <= redir_pc_i;
-      redir_epoch_ff <= redir_epoch_i;
-    end
-  end
+      .down_valid_o(redir_q_valid),
+      .down_ready_i(redir_q_ready),
+      .down_data_o (redir_q)
+  );
+
+  // Input 0: redirect, input 1: sequential PC (always available)
+  eb_merge #(
+      .N(2)
+  ) i_pc_merge (
+      .up_valid_i({1'b1, redir_q_valid}),
+      .up_ready_o(src_ready),
+
+      .down_valid_o(src_valid),
+      .down_ready_i(src_ready_join),
+      .sel_o       (src_sel)
+  );
+
+  assign redir_q_ready = src_ready[0];
+
+  eb_join #(
+      .N(2)
+  ) i_halt_gate (
+      .up_valid_i({fetch_en_i, src_valid}),
+      .up_ready_o(gate_ready),
+      .en_i      (2'b11),
+
+      .down_valid_o(gate_valid),
+      .down_ready_i(stage_ready_in)
+  );
+
+  assign src_ready_join = gate_ready[0];
+
+  assign pc_next    = src_sel ? (pc_ff + pc_incr_ff) : redir_q.pc;
+  assign epoch_next = src_sel ? epoch_ff : redir_q.epoch;
 
   // STAGE
 
@@ -91,8 +127,8 @@ module fetch_stage
       .clk  (clk),
       .arstn(arstn),
 
-      .up_valid_i(fetch_en_i),
-      .up_ready_o(),
+      .up_valid_i(gate_valid),
+      .up_ready_o(stage_ready_in),
 
       .down_valid_o(stage_valid),
       .down_ready_i(stage_ready),
@@ -104,9 +140,6 @@ module fetch_stage
       .fire_o (),
       .valid_o(valid)
   );
-
-  assign pc_next = redir_fire ? redir_pc_i : redir_pending_ff ? redir_pc_ff : (pc_ff + pc_incr_ff);
-  assign epoch_next = redir_fire ? redir_epoch_i : redir_pending_ff ? redir_epoch_ff : epoch_ff;
 
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
