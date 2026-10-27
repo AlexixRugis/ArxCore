@@ -95,6 +95,9 @@ module fetch_stage
   el_merge #(
       .N(2)
   ) i_pc_merge (
+      .clk  (clk),
+      .arstn(arstn),
+
       .up_valid_i({1'b1, redir_q_valid}),
       .up_ready_o(src_ready),
 

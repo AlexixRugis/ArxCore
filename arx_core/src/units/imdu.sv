@@ -118,6 +118,9 @@ module imdu
   el_merge #(
       .N(2)
   ) i_res_merge (
+      .clk  (clk),
+      .arstn(arstn),
+
       .up_valid_i({div_valid_out, mul_valid_out}),
       .up_ready_o({div_ready_out, mul_ready_out}),
 
