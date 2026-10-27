@@ -14,7 +14,6 @@ module simple_dev_port
     input  logic [      XLEN-1:0] dev_rdata_i
 );
   logic req_handshake;
-  logic op_valid_ff;
 
   logic [ADDR_WIDTH-1:0] addr_ff;
   logic [ADDR_WIDTH-1:0] addr_next;
@@ -23,11 +22,33 @@ module simple_dev_port
   logic we_ff;
   logic [3:0] id_ff;
 
-  assign req_handshake = req.valid && req.ready;
-  assign req.ready = !op_valid_ff || resp.ready;
+  // One request in the port register; the device reads in the accept cycle,
+  // the response is the register output.
+  logic req_ready;
+  logic resp_valid;
+
+  pipe_stage_ctrl i_ctrl (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .up_valid_i(req.valid),
+      .up_ready_o(req_ready),
+
+      .down_valid_o(resp_valid),
+      .down_ready_i(resp.ready),
+
+      .stall_i(1'b0),
+      .flush_i(1'b0),
+
+      .load_o (req_handshake),
+      .fire_o (),
+      .valid_o()
+  );
+
+  assign req.ready = req_ready;
 
   assign addr_next = req_handshake ? req.addr : addr_ff;
-  assign be_next = req_handshake ? req.be : be_ff;
+  assign be_next   = req_handshake ? req.be : be_ff;
 
   always_comb begin
     dev_addr_o = addr_next;
@@ -37,21 +58,11 @@ module simple_dev_port
   end
 
   always_comb begin
-    resp.valid = op_valid_ff;
+    resp.valid = resp_valid;
     resp.id = id_ff;
     resp.we = we_ff;
     resp.error = '0;  // TODO: future
     resp.rdata = dev_rdata_i;
-  end
-
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      op_valid_ff <= 1'b0;
-    end else begin
-      if (req.ready) begin
-        op_valid_ff <= req.valid;
-      end
-    end
   end
 
   always_ff @(posedge clk) begin

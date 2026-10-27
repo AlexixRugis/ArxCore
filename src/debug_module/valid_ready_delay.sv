@@ -36,15 +36,21 @@ module valid_ready_delay #(
         end
       end
 
-      always_comb begin
-        if (pass_en) begin
-          slave_valid  = master_valid;
-          master_ready = slave_ready;
-        end else begin
-          slave_valid  = '0;
-          master_ready = '0;
-        end
-      end
+      // Join with the "delay elapsed" token
+      logic [1:0] gate_ready;
+
+      eb_join #(
+          .N(2)
+      ) i_gate (
+          .up_valid_i({pass_en, master_valid}),
+          .up_ready_o(gate_ready),
+          .en_i      (2'b11),
+
+          .down_valid_o(slave_valid),
+          .down_ready_i(slave_ready)
+      );
+
+      assign master_ready = gate_ready[0];
     end
   endgenerate
 

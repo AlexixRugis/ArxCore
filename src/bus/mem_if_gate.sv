@@ -1,5 +1,5 @@
-// Passes requests only while en_i is set (responses always pass).
-// Used to pause the core with a board switch.
+// Passes requests only while en_i is set (responses always pass): a join of
+// the request with the en_i token. Used to pause the core with a board switch.
 module mem_if_gate (
     input logic en_i,
 
@@ -10,8 +10,22 @@ module mem_if_gate (
     mem_resp_if.slave dn_resp
 );
 
-  assign dn_req.valid = up_req.valid & en_i;
-  assign up_req.ready = dn_req.ready & en_i;
+  logic [1:0] gate_ready;
+  logic       gate_valid;
+
+  eb_join #(
+      .N(2)
+  ) i_gate (
+      .up_valid_i({en_i, up_req.valid}),
+      .up_ready_o(gate_ready),
+      .en_i      (2'b11),
+
+      .down_valid_o(gate_valid),
+      .down_ready_i(dn_req.ready)
+  );
+
+  assign dn_req.valid = gate_valid;
+  assign up_req.ready = gate_ready[0];
   assign dn_req.id    = up_req.id;
   assign dn_req.addr  = up_req.addr;
   assign dn_req.we    = up_req.we;
