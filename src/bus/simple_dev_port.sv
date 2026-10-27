@@ -37,11 +37,7 @@ module simple_dev_port
       .down_valid_o(resp_valid),
       .down_ready_i(resp.ready),
 
-      .stall_i(1'b0),
-      .flush_i(1'b0),
-
       .load_o (req_handshake),
-      .fire_o (),
       .valid_o()
   );
 

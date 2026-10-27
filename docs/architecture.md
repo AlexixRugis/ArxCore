@@ -134,15 +134,15 @@ flowchart LR
 
 Стадия — граф из входного регистра и эластичных примитивов (`common/eb_*`),
 соединённых каналами valid/ready. Регистр стадии — `pipe_stage_ctrl` (одна
-инструкция; `stall_i` и `flush_i` в стадиях сейчас не используются):
+инструкция, эластичный буфер; условий ожидания в нём нет — их задают
+примитивы после регистра):
 
 ```systemverilog
 pipe_stage_ctrl i_ctrl (
     .clk, .arstn,
     .up_valid_i(up_valid_i),    .up_ready_o(up_ready_o),
     .down_valid_o(stage_valid), .down_ready_i(stage_ready),
-    .stall_i(1'b0), .flush_i(1'b0),
-    .load_o(load), .fire_o(), .valid_o(valid)
+    .load_o(load), .valid_o(valid)
 );
 
 always_ff @(posedge clk) if (load) data_ff <= up_data_i;

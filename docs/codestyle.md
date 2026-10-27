@@ -119,9 +119,10 @@ Questa и Verilator это принимают, Quartus — нет:
 - Память и устройства — через `mem_req_if` / `mem_resp_if`: ответ на каждый
   запрос (включая запись), адрес байтовый, ширина доступа — `be`.
 - Стадия конвейера — регистр `pipe_stage_ctrl` и примитивы `eb_fork`,
-  `eb_join`, `eb_demux`, `eb_merge` (см. [architecture.md](architecture.md#шаблон-стадии));
-  условия ожидания выражаются каналами и масками `en_i`/`sel_i`, а не
-  через `stall_i`. Маски и `sel_i` не должны зависеть от `ready`.
+  `eb_join`, `eb_demux`, `eb_merge`
+  (см. [architecture.md](architecture.md#шаблон-стадии)); условия ожидания
+  выражаются каналами и масками `en_i`/`sel_i`. Маски и `sel_i` не должны
+  зависеть от `ready`.
 
 ## Коммиты
 

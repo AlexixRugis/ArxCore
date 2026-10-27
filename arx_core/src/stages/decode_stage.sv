@@ -95,11 +95,7 @@ module decode_stage
       .down_valid_o(stage_valid),
       .down_ready_i(stage_ready),
 
-      .stall_i(1'b0),
-      .flush_i(1'b0),
-
       .load_o (load),
-      .fire_o (),
       .valid_o(valid)
   );
 
