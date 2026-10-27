@@ -156,12 +156,13 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | `eb_fork` | eager fork: токен уходит на все выходы из маски `en_i`, каждый выход принимает его независимо, вход освобождается, когда приняли все |
 | `eb_join` | join: выход есть, когда есть токены на всех входах из маски `en_i`; входы забираются вместе с выходом |
 | `eb_demux` | токен уходит на один выход по `sel_i` |
+| `eb_merge` | на выход уходит один из входов с токеном, младший индекс в приоритете; `sel_o` выбирает данные |
 
 | Стадия | Граф |
 |---|---|
-| IF | регистр PC → fork {запрос в память, `{pc, epoch}` в ID}; канал redirect → буфер на 1 → выбор PC |
+| IF | канал redirect → `fifo` на 1 → merge {redirect, следующий PC} → join с `fetch_en` (halt) → регистр PC → fork {запрос в память, `{pc, epoch}` в ID} |
 | ID | регистр `{pc, epoch}` + ответ памяти → join → demux по эпохе: устаревшая → сброс, текущая → join с «операнды готовы» (scoreboard) → EX |
-| EX | регистр → fork {MDU (только MDU-операции), обход} → join {обход, результат MDU} → fork {MEM, redirect (только переход)} |
+| EX | регистр → fork {MDU (только MDU-операции), обход} → join {обход, результат MDU} → fork {MEM, redirect (только переход)}; внутри `imdu`: demux по операции → {делитель, join с «делитель свободен» → умножитель} → merge |
 | MEM | регистр → fork {запрос в память (только load/store), WB} |
 | WB | регистр + ответ памяти (только load/store) → join → запись в regfile |
 
@@ -174,7 +175,7 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 | `units/` (EX) | `operand_mux`, `ialu`, `imdu` (`imul`, `idiv`), `branch_unit` (условие перехода и адрес) |
 | `units/` (MEM/WB) | `mem_op_req_decoder`, `mem_op_resp_decoder` |
 | `units/` (ядро) | `redir_epoch_unit`, `halt_ctrl` |
-| `common/` | `pipe_stage_ctrl`, `eb_fork`, `eb_join`, `eb_demux`, `fifo`, `mem_req_if`, `mem_resp_if` |
+| `common/` | `pipe_stage_ctrl`, `eb_fork`, `eb_join`, `eb_demux`, `eb_merge`, `fifo`, `mem_req_if`, `mem_resp_if` |
 
 ### Счётчики производительности
 
