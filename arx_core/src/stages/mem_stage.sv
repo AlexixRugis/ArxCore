@@ -28,7 +28,8 @@ module mem_stage
 
   logic    load;
   logic    valid;
-  logic    stall;
+  logic    stage_valid;
+  logic    stage_ready;
   ex2mem_t data_ff;
 
   pipe_stage_ctrl i_ctrl (
@@ -38,10 +39,10 @@ module mem_stage
       .up_valid_i(up_valid_i),
       .up_ready_o(up_ready_o),
 
-      .down_valid_o(down_valid_o),
-      .down_ready_i(down_ready_i),
+      .down_valid_o(stage_valid),
+      .down_ready_i(stage_ready),
 
-      .stall_i(stall),
+      .stall_i(1'b0),
       .flush_i(1'b0),
 
       .load_o (load),
@@ -75,22 +76,27 @@ module mem_stage
       .wdata_o(decoded_wdata)
   );
 
-  logic mem_req_vld;
-  logic mem_req_pending;
+  // FORK: the instruction goes to WB, a memory op also sends a request.
+  // Both outputs fire independently; the stage is free once both are done.
 
-  mem_req_hold i_req_hold (
-      .clk      (clk),
-      .arstn    (arstn),
-      .start_i  (load & up_data_i.mem_op),
-      .ready_i  (mem_req.ready),
-      .valid_o  (mem_req_vld),
-      .pending_o(mem_req_pending)
+  logic mem_req_valid;
+
+  eb_fork #(
+      .N(2)
+  ) i_fork (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .up_valid_i(stage_valid),
+      .up_ready_o(stage_ready),
+      .en_i      ({data_ff.mem_op, 1'b1}),
+
+      .down_valid_o({mem_req_valid, down_valid_o}),
+      .down_ready_i({mem_req.ready, down_ready_i})
   );
 
-  assign stall = mem_req_pending;
-
   always_comb begin
-    mem_req.valid = mem_req_vld;
+    mem_req.valid = mem_req_valid;
     mem_req.id    = '0;
     mem_req.addr  = decoded_addr;
     mem_req.we    = decoded_we;
@@ -112,7 +118,7 @@ module mem_stage
   end
 
   assign busy_o  = valid;
-  assign stall_o = valid & stall;
+  assign stall_o = mem_req_valid & ~mem_req.ready;
 
   // -----------
 

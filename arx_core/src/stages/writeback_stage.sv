@@ -30,7 +30,8 @@ module writeback_stage
   logic    load;
   logic    fire;
   logic    valid;
-  logic    stall;
+  logic    stage_valid;
+  logic    stage_ready;
   mem2wb_t data_ff;
 
   pipe_stage_ctrl i_ctrl (
@@ -40,14 +41,14 @@ module writeback_stage
       .up_valid_i(up_valid_i),
       .up_ready_o(up_ready_o),
 
-      .down_valid_o(),
-      .down_ready_i(1'b1),
+      .down_valid_o(stage_valid),
+      .down_ready_i(stage_ready),
 
-      .stall_i(stall),
+      .stall_i(1'b0),
       .flush_i(1'b0),
 
       .load_o (load),
-      .fire_o (fire),
+      .fire_o (),
       .valid_o(valid)
   );
 
@@ -57,7 +58,25 @@ module writeback_stage
     end
   end
 
-  assign stall = data_ff.mem_op & ~mem_resp.valid;
+  // -----------
+
+  // JOIN: a memory op completes together with its response; the register
+  // file write is always accepted.
+
+  logic mem_resp_ready;
+
+  eb_join #(
+      .N(2)
+  ) i_join (
+      .up_valid_i({mem_resp.valid, stage_valid}),
+      .up_ready_o({mem_resp_ready, stage_ready}),
+      .en_i      ({data_ff.mem_op, 1'b1}),
+
+      .down_valid_o(fire),
+      .down_ready_i(1'b1)
+  );
+
+  assign mem_resp.ready = mem_resp_ready;
 
   // -----------
 
@@ -71,8 +90,6 @@ module writeback_stage
       .rdata_i(mem_resp.rdata),
       .rdata_o(decoded_rdata)
   );
-
-  assign mem_resp.ready = valid & data_ff.mem_op;
 
   always_comb begin
     reg_wb_o.we   = fire & (data_ff.wb_type != WB_NONE);
@@ -90,7 +107,7 @@ module writeback_stage
 
   assign pc_o = data_ff.pc;
   assign busy_o = valid;
-  assign stall_o = valid & stall;
+  assign stall_o = valid & ~fire;
 
   // -----------
 

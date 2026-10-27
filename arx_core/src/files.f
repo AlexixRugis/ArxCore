@@ -9,6 +9,8 @@ common/mem_resp_if.sv
 common/fifo.sv
 common/pipe_stage_ctrl.sv
 common/mem_req_hold.sv
+common/eb_fork.sv
+common/eb_join.sv
 units/redir_epoch_unit.sv
 units/mem_op_req_decoder.sv
 units/mem_op_resp_decoder.sv
