@@ -46,12 +46,16 @@ module decode_stage
   // STAGE REGISTER
 
   logic                            load;
-  logic                            leave;
   logic                            fire;
   logic                            valid;
-  logic                            stall;
   logic                            stale;
-  logic                            ctrl_down_valid;
+
+  logic                            stage_valid;
+  logic                            stage_ready;
+  logic                            entry_valid;
+  logic                            entry_ready;
+  logic          [            1:0] route_valid;
+  logic          [            1:0] route_ready;
 
   logic          [EPOCH_WIDTH-1:0] epoch_ff;
   logic          [EPOCH_WIDTH-1:0] epoch_next;
@@ -63,10 +67,12 @@ module decode_stage
   instr_fields_t                   instr_fields;
   insn_ctrl_t                      ctrl;
 
-
   // The stage register holds pc/epoch; the instruction is decoded straight from
-  // the memory response. A stale-epoch entry is not issued but still waits for
-  // and pops its response to keep requests and responses paired.
+  // the memory response:
+  //   {pc, epoch} + insn -> join -> demux by epoch -> stale: sink
+  //                                                -> current: join with
+  //                                                   operands ready -> EX
+  // A stale entry still pops its response to keep requests and responses paired.
 
   assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
   assign stale = data_ff.epoch != epoch_next;
@@ -79,8 +85,6 @@ module decode_stage
     end
   end
 
-  assign stall = ~insn_valid_i | (~stale & need_stall);
-
   pipe_stage_ctrl i_ctrl (
       .clk  (clk),
       .arstn(arstn),
@@ -88,26 +92,68 @@ module decode_stage
       .up_valid_i(up_valid_i),
       .up_ready_o(up_ready_o),
 
-      .down_valid_o(ctrl_down_valid),
-      .down_ready_i(stale | down_ready_i),
+      .down_valid_o(stage_valid),
+      .down_ready_i(stage_ready),
 
-      .stall_i(stall),
+      .stall_i(1'b0),
       .flush_i(1'b0),
 
       .load_o (load),
-      .fire_o (leave),
+      .fire_o (),
       .valid_o(valid)
   );
-
-  assign down_valid_o = ctrl_down_valid & ~stale;
-  assign fire         = down_valid_o & down_ready_i;
-  assign insn_ready_o = leave;
 
   always_ff @(posedge clk) begin
     if (load) begin
       data_ff <= up_data_i;
     end
   end
+
+  // -----------
+
+  // ENTRY: pc/epoch joined with its memory response
+
+  eb_join #(
+      .N(2)
+  ) i_entry_join (
+      .up_valid_i({insn_valid_i, stage_valid}),
+      .up_ready_o({insn_ready_o, stage_ready}),
+      .en_i      (2'b11),
+
+      .down_valid_o(entry_valid),
+      .down_ready_i(entry_ready)
+  );
+
+  // Output 0: stale entry, dropped; output 1: issue
+  eb_demux #(
+      .N(2)
+  ) i_route (
+      .up_valid_i(entry_valid),
+      .up_ready_o(entry_ready),
+      .sel_i     (~stale),
+
+      .down_valid_o(route_valid),
+      .down_ready_i(route_ready)
+  );
+
+  assign route_ready[0] = 1'b1;
+
+  // Issue waits for the source operands (scoreboard)
+  logic [1:0] issue_ready;
+
+  eb_join #(
+      .N(2)
+  ) i_issue_join (
+      .up_valid_i({~need_stall, route_valid[1]}),
+      .up_ready_o(issue_ready),
+      .en_i      (2'b11),
+
+      .down_valid_o(down_valid_o),
+      .down_ready_i(down_ready_i)
+  );
+
+  assign route_ready[1] = issue_ready[0];
+  assign fire           = down_valid_o & down_ready_i;
 
   // -----------
 
@@ -190,11 +236,8 @@ module decode_stage
 
   assign busy_o                   = valid;
 
-  // Instruction ready to issue: valid, current epoch, response present
-  logic issue_ready;
-  assign issue_ready      = valid & ~stale & insn_valid_i;
-  assign perf_stall_raw_o = issue_ready & need_stall;
-  assign perf_stall_ex_o  = issue_ready & ~need_stall & ~down_ready_i;
+  assign perf_stall_raw_o         = route_valid[1] & need_stall;
+  assign perf_stall_ex_o          = route_valid[1] & ~need_stall & ~down_ready_i;
 
   // -----------
 
