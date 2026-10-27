@@ -103,8 +103,9 @@ flowchart LR
     EX --> MEM["MEM<br/>запрос в память"]
     MEM --> WB["WB<br/>ответ памяти,<br/>запись в regfile"]
 
-    EX -.->|"redirect + epoch"| IF
-    EX -.->|"flush"| ID
+    EX -->|"redirect (канал)"| EP["redir_epoch_unit"]
+    EP -->|"pc, epoch"| IF
+    EP -.->|"epoch"| ID
     WB -.->|"запись rd"| ID
 ```
 
@@ -114,11 +115,13 @@ flowchart LR
   `rs1_used`/`rs2_used`; у LUI/AUIPC/JAL источников нет, у I-типа только
   `rs1`). Запись в `x0` декодируется как отсутствие записи и в scoreboard
   не учитывается.
-- Ветвления и переходы вычисляются в EX. При переходе `redir_epoch_unit`
-  увеличивает эпоху: Fetch начинает с нового PC, Decode отбрасывает
-  инструкции старой эпохи. От перехода в EX до новой инструкции в EX
+- Ветвления и переходы вычисляются в EX. Переход уходит по каналу
+  valid/ready EX → `redir_epoch_unit` → IF, не дожидаясь, пока MEM примет
+  инструкцию. `redir_epoch_unit` при передаче увеличивает эпоху и рассылает
+  её в Decode, который отбрасывает инструкции старой эпохи. В IF у канала
+  входной буфер на один переход. От перехода в EX до новой инструкции в EX
   проходит 3 такта.
-- IF передаёт в ID `{pc, epoch}` в такте, когда память приняла запрос;
+- IF отправляет запрос в память и `{pc, epoch}` в ID независимо (fork);
   ответ памяти приходит отдельным потоком через FIFO и декодируется в ID
   без промежуточного регистра. Каждой записи ID соответствует ровно один
   ответ: запись устаревшей эпохи не уходит в EX, но дожидается своего
@@ -129,29 +132,38 @@ flowchart LR
 
 ### Шаблон стадии
 
-Каждая стадия хранит одну инструкцию во входном регистре. Логика valid/ready
-вынесена в `pipe_stage_ctrl`; стадия задаёт только `stall` и `flush`:
+Стадия — граф из входного регистра и эластичных примитивов (`common/eb_*`),
+соединённых каналами valid/ready. Регистр стадии — `pipe_stage_ctrl` (одна
+инструкция; `stall_i` и `flush_i` в стадиях сейчас не используются):
 
 ```systemverilog
 pipe_stage_ctrl i_ctrl (
     .clk, .arstn,
-    .up_valid_i(up_valid_i),     .up_ready_o(up_ready_o),
-    .down_valid_o(down_valid_o), .down_ready_i(down_ready_i),
-    .stall_i(stall),             // инструкция не может уйти в этом такте
-    .flush_i(flush),             // инструкция отменяется
-    .load_o(load), .fire_o(fire), .valid_o(valid)
+    .up_valid_i(up_valid_i),    .up_ready_o(up_ready_o),
+    .down_valid_o(stage_valid), .down_ready_i(stage_ready),
+    .stall_i(1'b0), .flush_i(1'b0),
+    .load_o(load), .fire_o(), .valid_o(valid)
 );
 
 always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 ```
 
-| Стадия | `stall` | `flush` |
-|---|---|---|
-| IF | запрос в память не принят | — (эпохи) |
-| ID | нет ответа памяти; конфликт по scoreboard | устаревшая эпоха (ждёт ответ и отбрасывается) |
-| EX | MDU не готов | — |
-| MEM | запрос в память не принят | — |
-| WB | нет ответа памяти | — |
+Примитивы передают только рукопожатие; данные потребители берут из
+источника напрямую:
+
+| Модуль | Назначение |
+|---|---|
+| `eb_fork` | eager fork: токен уходит на все выходы из маски `en_i`, каждый выход принимает его независимо, вход освобождается, когда приняли все |
+| `eb_join` | join: выход есть, когда есть токены на всех входах из маски `en_i`; входы забираются вместе с выходом |
+| `eb_demux` | токен уходит на один выход по `sel_i` |
+
+| Стадия | Граф |
+|---|---|
+| IF | регистр PC → fork {запрос в память, `{pc, epoch}` в ID}; канал redirect → буфер на 1 → выбор PC |
+| ID | регистр `{pc, epoch}` + ответ памяти → join → demux по эпохе: устаревшая → сброс, текущая → join с «операнды готовы» (scoreboard) → EX |
+| EX | регистр → fork {MDU (только MDU-операции), обход} → join {обход, результат MDU} → fork {MEM, redirect (только переход)} |
+| MEM | регистр → fork {запрос в память (только load/store), WB} |
+| WB | регистр + ответ памяти (только load/store) → join → запись в regfile |
 
 ### Модули ядра
 
@@ -159,10 +171,10 @@ always_ff @(posedge clk) if (load) data_ff <= up_data_i;
 |---|---|
 | `stages/` | `fetch_stage`, `decode_stage`, `exec_stage`, `mem_stage`, `writeback_stage` |
 | `units/` (ID) | `insn_decoder` (поля инструкции), `ctrl_decoder` (управляющие сигналы `insn_ctrl_t`), `reg_file`, `scoreboard` |
-| `units/` (EX) | `operand_mux`, `ialu`, `imdu` (`imul`, `idiv`), `branch_unit` (решение о переходе и адрес) |
+| `units/` (EX) | `operand_mux`, `ialu`, `imdu` (`imul`, `idiv`), `branch_unit` (условие перехода и адрес) |
 | `units/` (MEM/WB) | `mem_op_req_decoder`, `mem_op_resp_decoder` |
 | `units/` (ядро) | `redir_epoch_unit`, `halt_ctrl` |
-| `common/` | `pipe_stage_ctrl`, `mem_req_hold` (запрос держится до `ready`), `fifo`, `mem_req_if`, `mem_resp_if` |
+| `common/` | `pipe_stage_ctrl`, `eb_fork`, `eb_join`, `eb_demux`, `fifo`, `mem_req_if`, `mem_resp_if` |
 
 ### Счётчики производительности
 
