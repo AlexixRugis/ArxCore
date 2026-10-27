@@ -30,7 +30,8 @@ module exec_stage
   logic   load;
   logic   fire;
   logic   valid;
-  logic   stall;
+  logic   stage_valid;
+  logic   stage_ready;
   id2ex_t data_ff;
 
   pipe_stage_ctrl i_ctrl (
@@ -40,14 +41,14 @@ module exec_stage
       .up_valid_i(up_valid_i),
       .up_ready_o(up_ready_o),
 
-      .down_valid_o(down_valid_o),
-      .down_ready_i(down_ready_i),
+      .down_valid_o(stage_valid),
+      .down_ready_i(stage_ready),
 
-      .stall_i(stall),
+      .stall_i(1'b0),
       .flush_i(1'b0),
 
       .load_o (load),
-      .fire_o (fire),
+      .fire_o (),
       .valid_o(valid)
   );
 
@@ -95,26 +96,28 @@ module exec_stage
   // -----------
 
   // MULDIV UNIT
-  // One MDU request per instruction; the result is taken when the instruction
-  // moves to MEM.
+  //   stage -> fork -> MDU request (MDU ops only)
+  //                 -> pass -> join with MDU result (MDU ops only) -> MEM
 
-  logic            mdu_issued_ff;
-  logic            mdu_valid_in;
-  logic            mdu_ready_in;
+  logic [     1:0] fork_valid;
+  logic [     1:0] fork_ready;
+  logic [     1:0] join_ready;
   logic            mdu_valid_out;
   logic [XLEN-1:0] imdu_res;
 
-  assign mdu_valid_in = valid & data_ff.mdu_en & ~mdu_issued_ff;
+  eb_fork #(
+      .N(2)
+  ) i_fork (
+      .clk  (clk),
+      .arstn(arstn),
 
-  always_ff @(posedge clk or negedge arstn) begin
-    if (~arstn) begin
-      mdu_issued_ff <= 1'b0;
-    end else if (load) begin
-      mdu_issued_ff <= 1'b0;
-    end else if (mdu_valid_in & mdu_ready_in) begin
-      mdu_issued_ff <= 1'b1;
-    end
-  end
+      .up_valid_i(stage_valid),
+      .up_ready_o(stage_ready),
+      .en_i      ({data_ff.mdu_en, 1'b1}),
+
+      .down_valid_o(fork_valid),
+      .down_ready_i(fork_ready)
+  );
 
   imdu #(
       .XLEN(XLEN)
@@ -122,8 +125,8 @@ module exec_stage
       .clk  (clk),
       .arstn(arstn),
 
-      .valid_in(mdu_valid_in),
-      .ready_in(mdu_ready_in),
+      .valid_in(fork_valid[1]),
+      .ready_in(fork_ready[1]),
 
       .arg_1_in (arg_1),
       .arg_2_in (arg_2),
@@ -131,10 +134,22 @@ module exec_stage
 
       .res_out  (imdu_res),
       .valid_out(mdu_valid_out),
-      .ready_out(valid & data_ff.mdu_en & down_ready_i)
+      .ready_out(join_ready[1])
   );
 
-  assign stall = data_ff.mdu_en & ~mdu_valid_out;
+  eb_join #(
+      .N(2)
+  ) i_join (
+      .up_valid_i({mdu_valid_out, fork_valid[0]}),
+      .up_ready_o(join_ready),
+      .en_i      ({data_ff.mdu_en, 1'b1}),
+
+      .down_valid_o(down_valid_o),
+      .down_ready_i(down_ready_i)
+  );
+
+  assign fork_ready[0] = join_ready[0];
+  assign fire          = down_valid_o & down_ready_i;
 
   // -----------
 
@@ -168,7 +183,7 @@ module exec_stage
   );
 
   assign busy_o  = valid;
-  assign stall_o = valid & stall;
+  assign stall_o = valid & data_ff.mdu_en & ~mdu_valid_out;
 
   // -----------
 
