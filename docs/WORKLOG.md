@@ -269,3 +269,9 @@ WB → scoreboard Decode. Сквозной тест SoC проходит.
   c_periph 2163 → 1913 (−11.6%), branch 577 → 559, hazard 5817 → 5625.
 - Quartus: циклов нет, setup slack `CLOCK_50` +4.64 нс (Fmax ~65.4 МГц; сборка
   27.10 до BTB: +6.06 нс, ~71.7 МГц, между ними есть и другие коммиты).
+
+## Embench
+
+- `software/embench`: Embench IoT (коммит `09c2ed8`), по ELF на бенчмарк, порт
+  `arx/arx_main.c`; `tools/run_embench_fpga.py` запускает их на плате и считает оценку.
+- На плате с BTB: 19 из 19 проходят самопроверку, Embench speed/MHz 0.798.

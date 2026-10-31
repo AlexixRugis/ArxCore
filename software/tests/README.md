@@ -1,7 +1,7 @@
 # Тесты ядра для регрессии
 
 Короткие самопроверяющиеся программы для симуляции ArxCore.
-`sample_apps`, `coremark` и `dhrystone21` предназначены для FPGA и сюда не входят.
+`sample_apps`, `coremark`, `dhrystone21` и `embench` предназначены для FPGA и сюда не входят.
 
 ## Запуск
 

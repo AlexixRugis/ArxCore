@@ -38,7 +38,7 @@ tests/debug_module/  юнит-тесты отладочного модуля
 tests/soc/           сквозной тест всей SoC с IP Altera
 software/arx_hal/    стартовый код, syscalls, linker.ld
 software/tests/      короткие самопроверяющиеся тесты для регрессии
-software/sample_apps, coremark, dhrystone21   программы для запуска на FPGA
+software/sample_apps, coremark, dhrystone21, embench   программы для запуска на FPGA
 tools/               загрузка на плату, эталонная модель ISA, конвертер трасс
 quartus/             проект Quartus: .qpf, .qsf, .sdc, верхний модуль платы, SignalTap
 ip/                  IP: rom, ram (altsyncram), uart и jtag_uart (Platform Designer)
@@ -85,6 +85,7 @@ tools/pipe2konata.py tests/core/trace.log out.kanata --elf software/build_tests/
 cmake -S software/sample_apps -B software/build_apps && cmake --build software/build_apps
 cmake -S software/coremark    -B software/build_coremark && cmake --build software/build_coremark
 cmake -S software/dhrystone21 -B software/build_dhrystone && cmake --build software/build_dhrystone
+cmake -S software/embench    -B software/build_embench   && cmake --build software/build_embench
 ```
 
 ## Запуск на FPGA
