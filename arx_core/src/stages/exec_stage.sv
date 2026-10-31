@@ -22,6 +22,15 @@ module exec_stage
     output logic [XLEN-1:0] redir_pc_o,
     // -----------
 
+    // PHYSICAL REGISTERS
+    output logic [PREG_WIDTH-1:0] rs_1_tag_o,
+    input  logic [      XLEN-1:0] rs_1_data_i,
+    input  logic                  rs_1_ready_i,
+    output logic [PREG_WIDTH-1:0] rs_2_tag_o,
+    input  logic [      XLEN-1:0] rs_2_data_i,
+    input  logic                  rs_2_ready_i,
+    // -----------
+
     // BTB UPDATE
     output logic            btb_upd_valid_o,
     input  logic            btb_upd_ready_i,
@@ -30,7 +39,8 @@ module exec_stage
     // -----------
 
     output logic busy_o,
-    output logic stall_o
+    output logic stall_o,
+    output logic stall_operands_o
 );
 
   // STAGE REGISTER
@@ -63,7 +73,30 @@ module exec_stage
 
   // -----------
 
-  // OPERANDS
+  // OPERANDS: the instruction waits here until the source registers are written.
+  // A tag read by it stays valid: it is freed only after a younger write commits.
+
+  logic [1:0] operands_ready;
+  logic       operands_valid;
+  logic       exec_valid;
+  logic       exec_ready;
+
+  assign rs_1_tag_o     = data_ff.rs1_tag;
+  assign rs_2_tag_o     = data_ff.rs2_tag;
+  assign operands_valid = (~data_ff.rs1_used | rs_1_ready_i) & (~data_ff.rs2_used | rs_2_ready_i);
+
+  el_join #(
+      .N(2)
+  ) i_operands_join (
+      .up_valid_i({operands_valid, stage_valid}),
+      .up_ready_o(operands_ready),
+      .en_i      (2'b11),
+
+      .down_valid_o(exec_valid),
+      .down_ready_i(exec_ready)
+  );
+
+  assign stage_ready = operands_ready[0];
 
   logic [XLEN-1:0] arg_1;
   logic [XLEN-1:0] arg_2;
@@ -71,8 +104,8 @@ module exec_stage
   operand_mux i_operand_mux (
       .src_1_i(data_ff.arg_src_1),
       .src_2_i(data_ff.arg_src_2),
-      .rs1_i  (data_ff.rs1),
-      .rs2_i  (data_ff.rs2),
+      .rs1_i  (rs_1_data_i),
+      .rs2_i  (rs_2_data_i),
       .pc_i   (data_ff.pc),
       .imm_i  (data_ff.imm),
       .arg_1_o(arg_1),
@@ -116,8 +149,8 @@ module exec_stage
       .clk  (clk),
       .arstn(arstn),
 
-      .up_valid_i(stage_valid),
-      .up_ready_o(stage_ready),
+      .up_valid_i(exec_valid),
+      .up_ready_o(exec_ready),
       .en_i      ({data_ff.mdu_en, 1'b1}),
 
       .down_valid_o(fork_valid),
@@ -161,7 +194,7 @@ module exec_stage
 
   always_comb begin
     down_data_o.alu_res     = data_ff.mdu_en ? imdu_res : ialu_res;
-    down_data_o.rs2         = data_ff.rs2;
+    down_data_o.rs2         = rs_2_data_i;
     down_data_o.rd          = data_ff.rd;
     down_data_o.rd_tag      = data_ff.rd_tag;
     down_data_o.rd_old_tag  = data_ff.rd_old_tag;
@@ -185,7 +218,7 @@ module exec_stage
       .jump_en_i   (data_ff.pc_jump_en),
       .addr_type_i (data_ff.pc_addr_type),
       .pc_i        (data_ff.pc),
-      .rs1_i       (data_ff.rs1),
+      .rs1_i       (rs_1_data_i),
       .imm_i       (data_ff.imm),
       .pred_pc_i   (data_ff.pred_pc),
       .taken_o     (btb_upd_taken_o),
@@ -209,8 +242,9 @@ module exec_stage
       .down_ready_i({btb_upd_ready_i, redir_ready_i, down_ready_i})
   );
 
-  assign busy_o  = valid;
-  assign stall_o = valid & data_ff.mdu_en & ~mdu_valid_out;
+  assign busy_o = valid;
+  assign stall_o = valid & operands_valid & data_ff.mdu_en & ~mdu_valid_out;
+  assign stall_operands_o = stage_valid & ~operands_valid;
 
   // -----------
 

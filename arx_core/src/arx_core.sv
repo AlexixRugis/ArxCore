@@ -29,8 +29,8 @@ module arx_core
   logic mem_busy;
   logic wb_busy;
 
-  logic id_stall_raw;
-  logic id_stall_ex;
+  logic id_stall;
+  logic ex_stall_operands;
   logic ex_stall;
   logic mem_stall;
   logic wb_stall;
@@ -188,21 +188,13 @@ module arx_core
 
       .reg_wb_i(reg_wb),
 
-      .rs_1_tag_o  (rs_1_tag),
-      .rs_1_data_i (rs_1_data),
-      .rs_1_ready_i(rs_1_ready),
-      .rs_2_tag_o  (rs_2_tag),
-      .rs_2_data_i (rs_2_data),
-      .rs_2_ready_i(rs_2_ready),
-
       .alloc_o    (alloc),
       .alloc_tag_o(alloc_tag),
 
       .dbg_tag_o(dbg_tag),
 
       .busy_o(id_busy),
-      .perf_stall_raw_o(id_stall_raw),
-      .perf_stall_ex_o(id_stall_ex)
+      .perf_stall_o(id_stall)
   );
 
   // EXECUTE STAGE
@@ -226,13 +218,21 @@ module arx_core
       .redir_ready_i(redir_ex_ready),
       .redir_pc_o   (redir_ex_pc),
 
+      .rs_1_tag_o  (rs_1_tag),
+      .rs_1_data_i (rs_1_data),
+      .rs_1_ready_i(rs_1_ready),
+      .rs_2_tag_o  (rs_2_tag),
+      .rs_2_data_i (rs_2_data),
+      .rs_2_ready_i(rs_2_ready),
+
       .btb_upd_valid_o(btb_upd_valid),
       .btb_upd_ready_i(btb_upd_ready),
       .btb_upd_pc_o   (btb_upd_pc),
       .btb_upd_taken_o(btb_upd_taken),
 
-      .busy_o (ex_busy),
-      .stall_o(ex_stall)
+      .busy_o(ex_busy),
+      .stall_o(ex_stall),
+      .stall_operands_o(ex_stall_operands)
   );
 
   // MEMORY STAGE
@@ -301,9 +301,9 @@ module arx_core
   assign id_issue                = id2ex_valid & id2ex_ready;
 
   assign dbg_perf.issue          = id_issue;
-  assign dbg_perf.stall_raw      = id_stall_raw;
-  assign dbg_perf.stall_ex       = id_stall_ex;
-  assign dbg_perf.stall_frontend = ~(id_issue | id_stall_raw | id_stall_ex);
+  assign dbg_perf.stall_raw      = ex_stall_operands;
+  assign dbg_perf.stall_ex       = id_stall & ~ex_stall_operands;
+  assign dbg_perf.stall_frontend = ~(id_issue | id_stall | ex_stall_operands);
   assign dbg_perf.commit         = dbg_commit.valid;
   assign dbg_perf.redirect       = redirect;
   assign dbg_perf.mdu_wait       = ex_stall;

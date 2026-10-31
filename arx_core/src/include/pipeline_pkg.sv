@@ -43,8 +43,11 @@ package pipeline_pkg;
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
 
-    logic [XLEN-1:0] rs1;
-    logic [XLEN-1:0] rs2;
+    logic                  rs1_used;
+    logic [PREG_WIDTH-1:0] rs1_tag;
+    logic                  rs2_used;
+    logic [PREG_WIDTH-1:0] rs2_tag;
+
     logic [XLEN-1:0] imm;
 
     logic [4:0]            rd;
@@ -117,8 +120,8 @@ package pipeline_pkg;
   // stall_frontend classify every cycle at the ID -> EX boundary.
   typedef struct packed {
     logic issue;           // instruction moves ID -> EX
-    logic stall_raw;       // ID waits for a source register (scoreboard)
-    logic stall_ex;        // ID is ready, EX does not accept
+    logic stall_raw;       // EX waits for a source register
+    logic stall_ex;        // ID is ready, EX is busy with something else
     logic stall_frontend;  // ID has no instruction to issue
     logic commit;          // instruction leaves WB
     logic redirect;        // next PC mispredicted

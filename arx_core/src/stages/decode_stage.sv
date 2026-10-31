@@ -37,13 +37,6 @@ module decode_stage
     // -----------
 
     // PHYSICAL REGISTERS
-    output logic [PREG_WIDTH-1:0] rs_1_tag_o,
-    input  logic [      XLEN-1:0] rs_1_data_i,
-    input  logic                  rs_1_ready_i,
-    output logic [PREG_WIDTH-1:0] rs_2_tag_o,
-    input  logic [      XLEN-1:0] rs_2_data_i,
-    input  logic                  rs_2_ready_i,
-
     output logic                  alloc_o,
     output logic [PREG_WIDTH-1:0] alloc_tag_o,
     // -----------
@@ -51,8 +44,7 @@ module decode_stage
     output logic [PREG_WIDTH-1:0] dbg_tag_o[18],
 
     output logic busy_o,
-    output logic perf_stall_raw_o,
-    output logic perf_stall_ex_o
+    output logic perf_stall_o
 );
 
   // STAGE REGISTER
@@ -74,7 +66,6 @@ module decode_stage
 
   if2id_t                          data_ff;
 
-  logic                            need_stall;
   logic                            writes_rd;
   logic                            tag_valid;
   logic                            old_tag_ready;
@@ -84,8 +75,7 @@ module decode_stage
   // The stage register holds pc/epoch; the instruction is decoded straight from
   // the memory response:
   //   {pc, epoch} + insn -> join -> demux by epoch -> stale: sink
-  //                                                -> current: join with
-  //                                                   operands ready and a free
+  // -> current: join with a free
   //                                                   tag (if it writes rd) -> EX
   // A stale entry still pops its response to keep requests and responses paired.
 
@@ -149,15 +139,15 @@ module decode_stage
 
   assign route_ready[0] = 1'b1;
 
-  // Issue waits for the source operands and takes a free tag for rd
-  logic [2:0] issue_ready;
+  // Issue takes a free tag for rd; operands are awaited in EX
+  logic [1:0] issue_ready;
 
   el_join #(
-      .N(3)
+      .N(2)
   ) i_issue_join (
-      .up_valid_i({tag_valid, ~need_stall, route_valid[1]}),
+      .up_valid_i({tag_valid, route_valid[1]}),
       .up_ready_o(issue_ready),
-      .en_i      ({writes_rd, 2'b11}),
+      .en_i      ({writes_rd, 1'b1}),
 
       .down_valid_o(down_valid_o),
       .down_ready_i(down_ready_i)
@@ -185,17 +175,16 @@ module decode_stage
   // RENAME
 
   assign writes_rd = ctrl.wb_type != WB_NONE;
-  assign alloc_o = issue_ready[2];
-  assign need_stall = (ctrl.rs1_used & ~rs_1_ready_i) | (ctrl.rs2_used & ~rs_2_ready_i);
+  assign alloc_o   = issue_ready[1];
 
   rename_table i_rename_table (
       .clk  (clk),
       .arstn(arstn),
 
       .rs_1_i    (instr_fields.rs_1),
-      .rs_1_tag_o(rs_1_tag_o),
+      .rs_1_tag_o(down_data_o.rs1_tag),
       .rs_2_i    (instr_fields.rs_2),
-      .rs_2_tag_o(rs_2_tag_o),
+      .rs_2_tag_o(down_data_o.rs2_tag),
 
       .rename_i (alloc_o),
       .rd_i     (instr_fields.rd),
@@ -226,8 +215,8 @@ module decode_stage
 
   // OUT ASSIGNMENTS
 
-  assign down_data_o.rs1          = rs_1_data_i;
-  assign down_data_o.rs2          = rs_2_data_i;
+  assign down_data_o.rs1_used     = ctrl.rs1_used;
+  assign down_data_o.rs2_used     = ctrl.rs2_used;
   assign down_data_o.imm          = ctrl.imm;
   assign down_data_o.rd           = instr_fields.rd;
   assign down_data_o.rd_tag       = alloc_tag_o;
@@ -248,8 +237,7 @@ module decode_stage
 
   assign busy_o                   = valid;
 
-  assign perf_stall_raw_o         = route_valid[1] & need_stall;
-  assign perf_stall_ex_o          = route_valid[1] & ~need_stall & ~down_ready_i;
+  assign perf_stall_o             = route_valid[1] & ~down_ready_i;
 
   // -----------
 
