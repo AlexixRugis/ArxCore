@@ -813,6 +813,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/el_join.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/el_demux.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/common/el_merge.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/redir_epoch_unit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/btb.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/mem_op_req_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/mem_op_resp_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/reg_file.sv

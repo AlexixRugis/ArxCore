@@ -28,7 +28,7 @@ int main(void) {
     // issued and retired differ only by the instructions in flight
     CHECK(4, p.issue - p.instret + 4 <= 8);
     CHECK(5, p.instret > 100);
-    CHECK(6, p.redirect >= 15);  // loop back edges
+    CHECK(6, p.redirect >= 1);  // the first back edge misses the BTB
 
     // stopped counters do not change
     arx_perf_read(&q);

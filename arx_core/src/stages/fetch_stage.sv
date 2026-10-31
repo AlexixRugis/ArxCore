@@ -25,6 +25,14 @@ module fetch_stage
     input  logic [EPOCH_WIDTH-1:0] redir_epoch_i,
     // -----------------
 
+    // BTB UPDATE CHANNEL
+    input  logic                  btb_upd_valid_i,
+    output logic                  btb_upd_ready_o,
+    input  logic [ADDR_WIDTH-1:0] btb_upd_pc_i,
+    input  logic [ADDR_WIDTH-1:0] btb_upd_target_i,
+    input  logic                  btb_upd_taken_i,
+    // -----------------
+
     // TO DECODE: PC/EPOCH
     output logic   down_valid_o,
     input  logic   down_ready_i,
@@ -41,40 +49,65 @@ module fetch_stage
     output logic busy_o
 );
 
-  logic                     load;
-  logic                     valid;
-  logic                     stage_valid;
-  logic                     stage_ready;
+  logic                   load;
+  logic                   valid;
+  logic                   stage_valid;
+  logic                   stage_ready;
 
-  logic   [            2:0] pc_incr_ff;
-  logic   [ ADDR_WIDTH-1:0] pc_ff;
-  logic   [ ADDR_WIDTH-1:0] pc_next;
-  logic   [EPOCH_WIDTH-1:0] epoch_ff;
-  logic   [EPOCH_WIDTH-1:0] epoch_next;
+  logic [            2:0] pc_incr_ff;
+  logic [ ADDR_WIDTH-1:0] pc_ff;
+  logic [ ADDR_WIDTH-1:0] pc_next;
+  logic [ ADDR_WIDTH-1:0] pc_pred;
+  logic [EPOCH_WIDTH-1:0] epoch_ff;
+  logic [EPOCH_WIDTH-1:0] epoch_next;
 
-  logic                     mem_req_valid;
+  logic                   mem_req_valid;
 
-  // NEXT PC: {redirect, sequential PC} -> merge (redirect first)
+  // BTB: looked up with every new PC, so the prediction for pc_ff is ready and
+  // stays fixed while pc_ff is in the stage, even if an update arrives meanwhile.
+
+  logic                   btb_hit;
+  logic [ ADDR_WIDTH-1:0] btb_target;
+
+  btb i_btb (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .lookup_en_i(load),
+      .lookup_pc_i(pc_next),
+      .hit_o      (btb_hit),
+      .target_o   (btb_target),
+
+      .upd_valid_i (btb_upd_valid_i),
+      .upd_ready_o (btb_upd_ready_o),
+      .upd_pc_i    (btb_upd_pc_i),
+      .upd_target_i(btb_upd_target_i),
+      .upd_taken_i (btb_upd_taken_i)
+  );
+
+  assign pc_pred = btb_hit ? btb_target : pc_ff + pc_incr_ff;
+
+  // NEXT PC: {redirect, predicted PC} -> merge (redirect first)
   //          -> join with fetch_en (halt) -> stage register
   // The redirect channel has a one-entry input buffer that keeps a redirect
   // arriving while the stage cannot load a new PC. Another redirect cannot come
   // before that PC is fetched, so the buffer never blocks in practice; its
   // ready depends on the fill level only to avoid a loop through the pipeline.
 
-  logic                     redir_q_valid;
-  logic                     redir_q_ready;
-  if2id_t                   redir_q;
+  logic         redir_q_valid;
+  logic         redir_q_ready;
+  redir_t       redir_q;
 
-  logic   [            1:0] src_ready;
-  logic                     src_valid;
-  logic                     src_ready_join;
-  logic                     src_sel;
-  logic   [            1:0] gate_ready;
-  logic                     gate_valid;
-  logic                     stage_ready_in;
+  logic   [1:0] src_ready;
+  logic         src_valid;
+  logic         src_ready_join;
+  logic         src_sel;
+  logic   [1:0] gate_ready;
+  logic         gate_valid;
+  logic         stage_ready_in;
 
   fifo #(
-      .DATA_W($bits(if2id_t)),
+      .DATA_W($bits(redir_t)),
       .DEPTH(1),
       .BYPASS_EN(1),
       .FULL_PASS_EN(0)
@@ -91,7 +124,7 @@ module fetch_stage
       .down_data_o (redir_q)
   );
 
-  // Input 0: redirect, input 1: sequential PC (always available)
+  // Input 0: redirect, input 1: predicted PC (always available)
   el_merge #(
       .N(2)
   ) i_pc_merge (
@@ -121,7 +154,7 @@ module fetch_stage
 
   assign src_ready_join = gate_ready[0];
 
-  assign pc_next    = src_sel ? (pc_ff + pc_incr_ff) : redir_q.pc;
+  assign pc_next    = src_sel ? pc_pred : redir_q.pc;
   assign epoch_next = src_sel ? epoch_ff : redir_q.epoch;
 
   // STAGE
@@ -184,6 +217,7 @@ module fetch_stage
 
   assign down_data_o.epoch = epoch_ff;
   assign down_data_o.pc    = pc_ff;
+  assign down_data_o.pred_pc = pc_pred;
 
   // RESPONSES
 

@@ -6,7 +6,7 @@
 |---|---|---|
 | ядро на всех тестах `software/tests` (эталон + RTL, сверка трассы) | `tests/core/run_regression.sh` | ~20 с |
 | одна программа на ядре, waveform и трасса | `tests/core/run_arx_core.sh <elf>` | секунды |
-| юнит-тесты ialu, imdu, fifo | `vsim -c -do "do <tb>.do; quit -f"` в `tests/units` | секунды |
+| юнит-тесты ialu, imdu, fifo, btb | `vsim -c -do "do <tb>.do; quit -f"` в `tests/units` | секунды |
 | debug_module | `tests/debug_module/run_tests.sh` | секунды |
 | вся SoC с IP Altera, загрузка по UART | `tests/soc/run_test.sh [elf]` | ~30 с |
 | сборка под FPGA, тайминг | `quartus_map` / `quartus_fit` / `quartus_sta` в `quartus/` | ~3 мин |
@@ -150,6 +150,7 @@ cd tests/units
 vsim -c -do "do ialu_tb.do; quit -f"   # печатает PASSED/FAILED по каждой проверке
 vsim -c -do "do imdu_tb.do; quit -f"   # при ошибке печатает "Res mismatch", иначе Errors: 0
 vsim -c -do "do fifo_tb.do; quit -f"   # FIFO TEST PASSED
+vsim -c -do "do btb_tb.do; quit -f"    # BTB TEST PASSED
 ```
 
 debug_module (packet_parser, packet_buffer, debug_mem_copier, debug_module):

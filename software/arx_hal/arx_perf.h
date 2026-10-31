@@ -19,7 +19,7 @@ typedef struct {
     uint32_t stall_ex;        // ID ready, EX busy (MDU, memory)
     uint32_t stall_frontend;  // ID has nothing to issue (fetch, redirect)
     uint32_t instret;         // instructions retired
-    uint32_t redirect;        // taken branches and jumps
+    uint32_t redirect;        // mispredicted next PC
     uint32_t mdu_wait;        // EX waits for MDU
     uint32_t mem_wait;        // MEM request not accepted
     uint32_t wb_wait;         // WB waits for a load response

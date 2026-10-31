@@ -217,6 +217,7 @@ module decode_stage
   assign down_data_o.imm          = ctrl.imm;
   assign down_data_o.rd           = instr_fields.rd;
   assign down_data_o.pc           = data_ff.pc;
+  assign down_data_o.pred_pc      = data_ff.pred_pc;
   assign down_data_o.epoch        = data_ff.epoch;
   assign down_data_o.wb_type      = ctrl.wb_type;
   assign down_data_o.mem_op       = ctrl.mem_op;

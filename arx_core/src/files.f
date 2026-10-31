@@ -13,6 +13,7 @@ common/el_join.sv
 common/el_demux.sv
 common/el_merge.sv
 units/redir_epoch_unit.sv
+units/btb.sv
 units/mem_op_req_decoder.sv
 units/mem_op_resp_decoder.sv
 units/reg_file.sv

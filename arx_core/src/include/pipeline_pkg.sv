@@ -9,7 +9,13 @@ package pipeline_pkg;
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
     logic [ADDR_WIDTH-1:0]  pc;
+    logic [ADDR_WIDTH-1:0]  pred_pc;  // PC fetched after this one, checked in EX
   } if2id_t;
+
+  typedef struct packed {
+    logic [EPOCH_WIDTH-1:0] epoch;
+    logic [ADDR_WIDTH-1:0]  pc;
+  } redir_t;
 
   // Control signals decoded from the instruction
   typedef struct packed {
@@ -43,6 +49,7 @@ package pipeline_pkg;
 
     logic [4:0]            rd;
     logic [ADDR_WIDTH-1:0] pc;
+    logic [ADDR_WIDTH-1:0] pred_pc;
     branch_type_e          pc_addr_type;
     logic                  pc_jump_en;
 
@@ -106,7 +113,7 @@ package pipeline_pkg;
     logic stall_ex;        // ID is ready, EX does not accept
     logic stall_frontend;  // ID has no instruction to issue
     logic commit;          // instruction leaves WB
-    logic redirect;        // taken branch or jump
+    logic redirect;        // next PC mispredicted
     logic mdu_wait;        // EX waits for MDU
     logic mem_wait;        // MEM request not accepted
     logic wb_wait;         // WB waits for a memory response

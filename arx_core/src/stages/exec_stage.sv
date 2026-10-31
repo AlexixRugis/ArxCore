@@ -22,6 +22,13 @@ module exec_stage
     output logic [XLEN-1:0] redir_pc_o,
     // -----------
 
+    // BTB UPDATE
+    output logic            btb_upd_valid_o,
+    input  logic            btb_upd_ready_i,
+    output logic [XLEN-1:0] btb_upd_pc_o,
+    output logic            btb_upd_taken_o,
+    // -----------
+
     output logic busy_o,
     output logic stall_o
 );
@@ -165,35 +172,39 @@ module exec_stage
   // -----------
 
   // BRANCH UNIT
-  // The result goes to MEM; a taken branch or jump also sends a redirect.
-  // Both outputs fire independently.
+  // The result goes to MEM; a mispredicted next PC also sends a redirect and
+  // corrects the BTB. All outputs fire independently.
 
-  logic taken;
+  logic mispredict;
 
   branch_unit i_branch_unit (
-      .cond_en_i  (data_ff.alu_en),
-      .cond_i     (ialu_branch_en),
-      .jump_en_i  (data_ff.pc_jump_en),
-      .addr_type_i(data_ff.pc_addr_type),
-      .pc_i       (data_ff.pc),
-      .rs1_i      (data_ff.rs1),
-      .imm_i      (data_ff.imm),
-      .taken_o    (taken),
-      .redir_pc_o (redir_pc_o)
+      .cond_en_i   (data_ff.alu_en),
+      .cond_i      (ialu_branch_en),
+      .jump_en_i   (data_ff.pc_jump_en),
+      .addr_type_i (data_ff.pc_addr_type),
+      .pc_i        (data_ff.pc),
+      .rs1_i       (data_ff.rs1),
+      .imm_i       (data_ff.imm),
+      .pred_pc_i   (data_ff.pred_pc),
+      .taken_o     (btb_upd_taken_o),
+      .mispredict_o(mispredict),
+      .redir_pc_o  (redir_pc_o)
   );
 
+  assign btb_upd_pc_o = data_ff.pc;
+
   el_fork #(
-      .N(2)
+      .N(3)
   ) i_out_fork (
       .clk  (clk),
       .arstn(arstn),
 
       .up_valid_i(res_valid),
       .up_ready_o(res_ready),
-      .en_i      ({taken, 1'b1}),
+      .en_i      ({mispredict, mispredict, 1'b1}),
 
-      .down_valid_o({redir_valid_o, down_valid_o}),
-      .down_ready_i({redir_ready_i, down_ready_i})
+      .down_valid_o({btb_upd_valid_o, redir_valid_o, down_valid_o}),
+      .down_ready_i({btb_upd_ready_i, redir_ready_i, down_ready_i})
   );
 
   assign busy_o  = valid;
