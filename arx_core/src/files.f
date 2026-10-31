@@ -16,10 +16,11 @@ units/redir_epoch_unit.sv
 units/btb.sv
 units/mem_op_req_decoder.sv
 units/mem_op_resp_decoder.sv
-units/reg_file.sv
+units/phys_reg_file.sv
+units/rename_table.sv
+units/free_list.sv
 units/insn_decoder.sv
 units/ctrl_decoder.sv
-units/scoreboard.sv
 units/operand_mux.sv
 units/branch_unit.sv
 units/halt_ctrl.sv

@@ -48,6 +48,8 @@ package pipeline_pkg;
     logic [XLEN-1:0] imm;
 
     logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [ADDR_WIDTH-1:0] pc;
     logic [ADDR_WIDTH-1:0] pred_pc;
     branch_type_e          pc_addr_type;
@@ -67,9 +69,11 @@ package pipeline_pkg;
   } id2ex_t;
 
   typedef struct packed {
-    logic [XLEN-1:0] alu_res;
-    logic [XLEN-1:0] rs2;
-    logic [4:0]      rd;
+    logic [XLEN-1:0]       alu_res;
+    logic [XLEN-1:0]       rs2;
+    logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
 
     logic [ADDR_WIDTH-1:0] pc;
 
@@ -87,12 +91,16 @@ package pipeline_pkg;
     logic [XLEN-1:0] alu_res;
 
     logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [ADDR_WIDTH-1:0] pc;
   } mem2wb_t;
 
   typedef struct packed {
     logic we;
     logic [4:0] rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [XLEN-1:0] data;
   } reg_wb_t;
 

@@ -88,8 +88,10 @@ module writeback_stage
   );
 
   always_comb begin
-    reg_wb_o.we   = fire & (data_ff.wb_type != WB_NONE);
-    reg_wb_o.rd   = data_ff.rd;
+    reg_wb_o.we = fire & (data_ff.wb_type != WB_NONE);
+    reg_wb_o.rd = data_ff.rd;
+    reg_wb_o.rd_tag = data_ff.rd_tag;
+    reg_wb_o.rd_old_tag = data_ff.rd_old_tag;
     reg_wb_o.data = (data_ff.wb_type == WB_MEM_RES) ? decoded_rdata : data_ff.alu_res;
   end
 

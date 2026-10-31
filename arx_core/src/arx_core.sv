@@ -133,9 +133,39 @@ module arx_core
   id2ex_t id2ex_data;
   assign dbg_pipe.pc_id = id2ex_data.pc;
 
-  reg_wb_t       reg_wb;
+  reg_wb_t                  reg_wb;
 
-  logic    [2:0] id_dbg_used_regs_out[32];
+  logic    [PREG_WIDTH-1:0] rs_1_tag;
+  logic    [      XLEN-1:0] rs_1_data;
+  logic                     rs_1_ready;
+  logic    [PREG_WIDTH-1:0] rs_2_tag;
+  logic    [      XLEN-1:0] rs_2_data;
+  logic                     rs_2_ready;
+  logic                     alloc;
+  logic    [PREG_WIDTH-1:0] alloc_tag;
+  logic    [PREG_WIDTH-1:0] dbg_tag    [18];
+
+  phys_reg_file i_phys_reg_file (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .rs_1_tag_i  (rs_1_tag),
+      .rs_1_data_o (rs_1_data),
+      .rs_1_ready_o(rs_1_ready),
+      .rs_2_tag_i  (rs_2_tag),
+      .rs_2_data_o (rs_2_data),
+      .rs_2_ready_o(rs_2_ready),
+
+      .alloc_i    (alloc),
+      .alloc_tag_i(alloc_tag),
+
+      .wr_en_i  (reg_wb.we),
+      .wr_tag_i (reg_wb.rd_tag),
+      .wr_data_i(reg_wb.data),
+
+      .dbg_tag_i(dbg_tag),
+      .dbg_x_o  (dbg_x)
+  );
 
   decode_stage i_decode (
       .clk  (clk),
@@ -158,8 +188,17 @@ module arx_core
 
       .reg_wb_i(reg_wb),
 
-      .dbg_used_regs_o(id_dbg_used_regs_out),
-      .dbg_x_o(dbg_x),
+      .rs_1_tag_o  (rs_1_tag),
+      .rs_1_data_i (rs_1_data),
+      .rs_1_ready_i(rs_1_ready),
+      .rs_2_tag_o  (rs_2_tag),
+      .rs_2_data_i (rs_2_data),
+      .rs_2_ready_i(rs_2_ready),
+
+      .alloc_o    (alloc),
+      .alloc_tag_o(alloc_tag),
+
+      .dbg_tag_o(dbg_tag),
 
       .busy_o(id_busy),
       .perf_stall_raw_o(id_stall_raw),

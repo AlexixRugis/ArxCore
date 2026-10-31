@@ -33,10 +33,22 @@ module decode_stage
     // -----------
 
     // FROM WRITE BACK
-    input  reg_wb_t            reg_wb_i,
+    input reg_wb_t reg_wb_i,
     // -----------
-    output logic    [     2:0] dbg_used_regs_o[32],
-    output logic    [XLEN-1:0] dbg_x_o        [18],
+
+    // PHYSICAL REGISTERS
+    output logic [PREG_WIDTH-1:0] rs_1_tag_o,
+    input  logic [      XLEN-1:0] rs_1_data_i,
+    input  logic                  rs_1_ready_i,
+    output logic [PREG_WIDTH-1:0] rs_2_tag_o,
+    input  logic [      XLEN-1:0] rs_2_data_i,
+    input  logic                  rs_2_ready_i,
+
+    output logic                  alloc_o,
+    output logic [PREG_WIDTH-1:0] alloc_tag_o,
+    // -----------
+
+    output logic [PREG_WIDTH-1:0] dbg_tag_o[18],
 
     output logic busy_o,
     output logic perf_stall_raw_o,
@@ -63,7 +75,9 @@ module decode_stage
   if2id_t                          data_ff;
 
   logic                            need_stall;
-  logic                            reg_write_sync;
+  logic                            writes_rd;
+  logic                            tag_valid;
+  logic                            old_tag_ready;
   instr_fields_t                   instr_fields;
   insn_ctrl_t                      ctrl;
 
@@ -71,7 +85,8 @@ module decode_stage
   // the memory response:
   //   {pc, epoch} + insn -> join -> demux by epoch -> stale: sink
   //                                                -> current: join with
-  //                                                   operands ready -> EX
+  //                                                   operands ready and a free
+  //                                                   tag (if it writes rd) -> EX
   // A stale entry still pops its response to keep requests and responses paired.
 
   assign epoch_next = redir_i ? redir_epoch_i : epoch_ff;
@@ -134,15 +149,15 @@ module decode_stage
 
   assign route_ready[0] = 1'b1;
 
-  // Issue waits for the source operands (scoreboard)
-  logic [1:0] issue_ready;
+  // Issue waits for the source operands and takes a free tag for rd
+  logic [2:0] issue_ready;
 
   el_join #(
-      .N(2)
+      .N(3)
   ) i_issue_join (
-      .up_valid_i({~need_stall, route_valid[1]}),
+      .up_valid_i({tag_valid, ~need_stall, route_valid[1]}),
       .up_ready_o(issue_ready),
-      .en_i      (2'b11),
+      .en_i      ({writes_rd, 2'b11}),
 
       .down_valid_o(down_valid_o),
       .down_ready_i(down_ready_i)
@@ -167,55 +182,55 @@ module decode_stage
 
   // -----------
 
-  // REGISTER FILE
+  // RENAME
 
-  reg_file #(
-      .XLEN(XLEN)
-  ) i_reg_file (
+  assign writes_rd = ctrl.wb_type != WB_NONE;
+  assign alloc_o = issue_ready[2];
+  assign need_stall = (ctrl.rs1_used & ~rs_1_ready_i) | (ctrl.rs2_used & ~rs_2_ready_i);
+
+  rename_table i_rename_table (
       .clk  (clk),
       .arstn(arstn),
 
-      .rs_1 (instr_fields.rs_1),
-      .out_1(down_data_o.rs1),
-      .rs_2 (instr_fields.rs_2),
-      .out_2(down_data_o.rs2),
+      .rs_1_i    (instr_fields.rs_1),
+      .rs_1_tag_o(rs_1_tag_o),
+      .rs_2_i    (instr_fields.rs_2),
+      .rs_2_tag_o(rs_2_tag_o),
 
-      .rd(reg_wb_i.rd),
-      .write_en(reg_wb_i.we),
-      .write_data(reg_wb_i.data),
+      .rename_i (alloc_o),
+      .rd_i     (instr_fields.rd),
+      .new_tag_i(alloc_tag_o),
+      .old_tag_o(down_data_o.rd_old_tag),
 
-      .dbg_x(dbg_x_o)
+      .commit_i    (reg_wb_i.we),
+      .commit_rd_i (reg_wb_i.rd),
+      .commit_tag_i(reg_wb_i.rd_tag),
+
+      .dbg_tag_o(dbg_tag_o)
   );
 
-  // SCOREBOARD
-
-  assign reg_write_sync = fire & (ctrl.wb_type != WB_NONE);
-
-  scoreboard i_scoreboard (
+  free_list i_free_list (
       .clk  (clk),
       .arstn(arstn),
 
-      .rs_1_en_i(ctrl.rs1_used),
-      .rs_1_i(instr_fields.rs_1),
-      .rs_2_en_i(ctrl.rs2_used),
-      .rs_2_i(instr_fields.rs_2),
-      .busy_o(need_stall),
+      .alloc_valid_o(tag_valid),
+      .alloc_ready_i(alloc_o),
+      .alloc_tag_o  (alloc_tag_o),
 
-      .issue_i   (reg_write_sync),
-      .issue_rd_i(instr_fields.rd),
-
-      .wb_i   (reg_wb_i.we),
-      .wb_rd_i(reg_wb_i.rd),
-
-      .dbg_used_regs_o(dbg_used_regs_o)
+      .free_valid_i(reg_wb_i.we),
+      .free_ready_o(old_tag_ready),
+      .free_tag_i  (reg_wb_i.rd_old_tag)
   );
 
   // -----------
 
   // OUT ASSIGNMENTS
 
+  assign down_data_o.rs1          = rs_1_data_i;
+  assign down_data_o.rs2          = rs_2_data_i;
   assign down_data_o.imm          = ctrl.imm;
   assign down_data_o.rd           = instr_fields.rd;
+  assign down_data_o.rd_tag       = alloc_tag_o;
   assign down_data_o.pc           = data_ff.pc;
   assign down_data_o.pred_pc      = data_ff.pred_pc;
   assign down_data_o.epoch        = data_ff.epoch;

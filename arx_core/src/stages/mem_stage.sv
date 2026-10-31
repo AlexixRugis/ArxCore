@@ -110,6 +110,8 @@ module mem_stage
     down_data_o.mem_op_type = data_ff.mem_op_type;
     down_data_o.alu_res     = data_ff.alu_res;
     down_data_o.rd          = data_ff.rd;
+    down_data_o.rd_tag      = data_ff.rd_tag;
+    down_data_o.rd_old_tag  = data_ff.rd_old_tag;
     down_data_o.pc          = data_ff.pc;
   end
 
