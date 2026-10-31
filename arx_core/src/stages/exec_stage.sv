@@ -1,5 +1,5 @@
 module exec_stage
-  import arx_core_config_pkg::*, pipeline_pkg::*;
+  import arx_core_config_pkg::*, pipeline_pkg::*, instr_pkg::*;
 (
     input logic clk,
     input logic arstn,
@@ -29,6 +29,9 @@ module exec_stage
     output logic [PREG_WIDTH-1:0] rs_2_tag_o,
     input  logic [      XLEN-1:0] rs_2_data_i,
     input  logic                  rs_2_ready_i,
+    output logic                  wr_en_o,
+    output logic [PREG_WIDTH-1:0] wr_tag_o,
+    output logic [      XLEN-1:0] wr_data_o,
     // -----------
 
     // BTB UPDATE
@@ -245,6 +248,10 @@ module exec_stage
   assign busy_o = valid;
   assign stall_o = valid & operands_valid & data_ff.mdu_en & ~mdu_valid_out;
   assign stall_operands_o = stage_valid & ~operands_valid;
+
+  assign wr_en_o = down_valid_o & down_ready_i & (data_ff.wb_type == WB_EX_RES);
+  assign wr_tag_o = data_ff.rd_tag;
+  assign wr_data_o = down_data_o.alu_res;
 
   // -----------
 

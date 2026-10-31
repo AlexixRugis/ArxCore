@@ -101,6 +101,7 @@ package pipeline_pkg;
 
   typedef struct packed {
     logic we;
+    logic is_load;  // other results are already in the physical register
     logic [4:0] rd;
     logic [PREG_WIDTH-1:0] rd_tag;
     logic [PREG_WIDTH-1:0] rd_old_tag;

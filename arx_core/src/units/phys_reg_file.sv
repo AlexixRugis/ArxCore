@@ -16,9 +16,15 @@ module phys_reg_file
     input logic                  alloc_i,
     input logic [PREG_WIDTH-1:0] alloc_tag_i,
 
-    input logic                  wr_en_i,
-    input logic [PREG_WIDTH-1:0] wr_tag_i,
-    input logic [      XLEN-1:0] wr_data_i,
+    // EX result: written as it leaves EX, so the next instruction reads it
+    input logic                  ex_wr_en_i,
+    input logic [PREG_WIDTH-1:0] ex_wr_tag_i,
+    input logic [      XLEN-1:0] ex_wr_data_i,
+
+    // Loaded value
+    input logic                  wb_wr_en_i,
+    input logic [PREG_WIDTH-1:0] wb_wr_tag_i,
+    input logic [      XLEN-1:0] wb_wr_data_i,
 
     input  logic [PREG_WIDTH-1:0] dbg_tag_i[18],
     output logic [      XLEN-1:0] dbg_x_o  [18]
@@ -42,9 +48,13 @@ module phys_reg_file
       if (alloc_i) begin
         ready_ff[alloc_tag_i] <= 1'b0;
       end
-      if (wr_en_i) begin
-        regs_ff[wr_tag_i]  <= wr_data_i;
-        ready_ff[wr_tag_i] <= 1'b1;
+      if (ex_wr_en_i) begin
+        regs_ff[ex_wr_tag_i]  <= ex_wr_data_i;
+        ready_ff[ex_wr_tag_i] <= 1'b1;
+      end
+      if (wb_wr_en_i) begin
+        regs_ff[wb_wr_tag_i]  <= wb_wr_data_i;
+        ready_ff[wb_wr_tag_i] <= 1'b1;
       end
     end
   end

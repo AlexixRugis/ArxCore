@@ -57,7 +57,7 @@ module writeback_stage
   // -----------
 
   // JOIN: a memory op completes together with its response; the register
-  // file write is always accepted.
+  // write and the commit are always accepted.
 
   logic mem_resp_ready;
 
@@ -89,6 +89,7 @@ module writeback_stage
 
   always_comb begin
     reg_wb_o.we = fire & (data_ff.wb_type != WB_NONE);
+    reg_wb_o.is_load = data_ff.wb_type == WB_MEM_RES;
     reg_wb_o.rd = data_ff.rd;
     reg_wb_o.rd_tag = data_ff.rd_tag;
     reg_wb_o.rd_old_tag = data_ff.rd_old_tag;

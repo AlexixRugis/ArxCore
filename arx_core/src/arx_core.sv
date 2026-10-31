@@ -141,6 +141,9 @@ module arx_core
   logic    [PREG_WIDTH-1:0] rs_2_tag;
   logic    [      XLEN-1:0] rs_2_data;
   logic                     rs_2_ready;
+  logic                     ex_wr_en;
+  logic    [PREG_WIDTH-1:0] ex_wr_tag;
+  logic    [      XLEN-1:0] ex_wr_data;
   logic                     alloc;
   logic    [PREG_WIDTH-1:0] alloc_tag;
   logic    [PREG_WIDTH-1:0] dbg_tag    [18];
@@ -159,9 +162,13 @@ module arx_core
       .alloc_i    (alloc),
       .alloc_tag_i(alloc_tag),
 
-      .wr_en_i  (reg_wb.we),
-      .wr_tag_i (reg_wb.rd_tag),
-      .wr_data_i(reg_wb.data),
+      .ex_wr_en_i  (ex_wr_en),
+      .ex_wr_tag_i (ex_wr_tag),
+      .ex_wr_data_i(ex_wr_data),
+
+      .wb_wr_en_i  (reg_wb.we & reg_wb.is_load),
+      .wb_wr_tag_i (reg_wb.rd_tag),
+      .wb_wr_data_i(reg_wb.data),
 
       .dbg_tag_i(dbg_tag),
       .dbg_x_o  (dbg_x)
@@ -224,6 +231,10 @@ module arx_core
       .rs_2_tag_o  (rs_2_tag),
       .rs_2_data_i (rs_2_data),
       .rs_2_ready_i(rs_2_ready),
+
+      .wr_en_o  (ex_wr_en),
+      .wr_tag_o (ex_wr_tag),
+      .wr_data_o(ex_wr_data),
 
       .btb_upd_valid_o(btb_upd_valid),
       .btb_upd_ready_i(btb_upd_ready),
