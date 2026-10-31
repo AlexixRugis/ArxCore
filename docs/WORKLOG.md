@@ -275,3 +275,5 @@ WB → scoreboard Decode. Сквозной тест SoC проходит.
 - `software/embench`: Embench IoT (коммит `09c2ed8`), по ELF на бенчмарк, порт
   `arx/arx_main.c`; `tools/run_embench_fpga.py` запускает их на плате и считает оценку.
 - На плате с BTB: 19 из 19 проходят самопроверку, Embench speed/MHz 0.798.
+- `docs/benchmarks.md`: таблицы результатов и сравнение с другими ядрами. Для него
+  прогнан ещё тег `embench-0.5` с `-O2`: 0.626 (RI5CY 0.93, Cortex-M4 1.00).

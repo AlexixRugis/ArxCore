@@ -15,6 +15,7 @@
 
 - [docs/architecture.md](docs/architecture.md) — SoC, шина, карта памяти, конвейер
 - [docs/testing.md](docs/testing.md) — все тесты и как их запускать
+- [docs/benchmarks.md](docs/benchmarks.md) — результаты бенчмарков и сравнение с другими ядрами
 - [docs/codestyle.md](docs/codestyle.md) — стиль кода, форматирование, lint
 - [docs/WORKLOG.md](docs/WORKLOG.md) — журнал изменений
 
