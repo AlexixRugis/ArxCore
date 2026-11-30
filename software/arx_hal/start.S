@@ -2,7 +2,7 @@
 .globl _start
 
 _start:
-    /* стек */
+    /* stack */
     la sp, _stack_top
 
     la a0, _sbss_start
@@ -32,7 +32,7 @@ _start:
 
 # a0 = destination (RAM)
 # a1 = source (ROM)
-# a2 = size в байтах
+# a2 = size in bytes
 memcpy_loop:
     beqz a2, memcpy_done
     

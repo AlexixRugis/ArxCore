@@ -1,0 +1,31 @@
+# Quartus: compilation databases and reports
+db/
+incremental_db/
+output_files/
+greybox_tmp/
+*.rpt
+*.summary
+*.smsg
+*.done
+*.qws
+*.qdf
+*.pin
+*.sof
+*.jdi
+*.sld
+*.bak
+c5_pin_model_dump.txt
+
+# Quartus: NativeLink simulation output (contains absolute paths)
+simulation/
+
+# Platform Designer: editor state
+.qsys_edit/
+
+# Simulation artifacts
+work/
+transcript
+*.wlf
+*.vcd
+trace.log
+konata.log

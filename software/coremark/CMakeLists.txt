@@ -27,7 +27,7 @@ target_include_directories(${CMAKE_PROJECT_NAME}.elf
 
 string(REPLACE ";" " " HAL_FLAGS_STR "${HAL_FLAGS}")
 target_compile_definitions(${CMAKE_PROJECT_NAME}.elf PRIVATE
-    ITERATIONS=1000
+    ITERATIONS=2000
     PERFORMANCE_RUN=1
     VALIDATION_RUN=0
     FLAGS_STR="${HAL_FLAGS_STR}"
