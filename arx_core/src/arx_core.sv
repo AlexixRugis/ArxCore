@@ -29,8 +29,8 @@ module arx_core
   logic mem_busy;
   logic wb_busy;
 
-  logic id_stall_raw;
-  logic id_stall_ex;
+  logic id_stall;
+  logic ex_stall_operands;
   logic ex_stall;
   logic mem_stall;
   logic wb_stall;
@@ -133,9 +133,46 @@ module arx_core
   id2ex_t id2ex_data;
   assign dbg_pipe.pc_id = id2ex_data.pc;
 
-  reg_wb_t       reg_wb;
+  reg_wb_t                  reg_wb;
 
-  logic    [2:0] id_dbg_used_regs_out[32];
+  logic    [PREG_WIDTH-1:0] rs_1_tag;
+  logic    [      XLEN-1:0] rs_1_data;
+  logic                     rs_1_ready;
+  logic    [PREG_WIDTH-1:0] rs_2_tag;
+  logic    [      XLEN-1:0] rs_2_data;
+  logic                     rs_2_ready;
+  logic                     ex_wr_en;
+  logic    [PREG_WIDTH-1:0] ex_wr_tag;
+  logic    [      XLEN-1:0] ex_wr_data;
+  logic                     alloc;
+  logic    [PREG_WIDTH-1:0] alloc_tag;
+  logic    [PREG_WIDTH-1:0] dbg_tag    [18];
+
+  phys_reg_file i_phys_reg_file (
+      .clk  (clk),
+      .arstn(arstn),
+
+      .rs_1_tag_i  (rs_1_tag),
+      .rs_1_data_o (rs_1_data),
+      .rs_1_ready_o(rs_1_ready),
+      .rs_2_tag_i  (rs_2_tag),
+      .rs_2_data_o (rs_2_data),
+      .rs_2_ready_o(rs_2_ready),
+
+      .alloc_i    (alloc),
+      .alloc_tag_i(alloc_tag),
+
+      .ex_wr_en_i  (ex_wr_en),
+      .ex_wr_tag_i (ex_wr_tag),
+      .ex_wr_data_i(ex_wr_data),
+
+      .wb_wr_en_i  (reg_wb.we & reg_wb.is_load),
+      .wb_wr_tag_i (reg_wb.rd_tag),
+      .wb_wr_data_i(reg_wb.data),
+
+      .dbg_tag_i(dbg_tag),
+      .dbg_x_o  (dbg_x)
+  );
 
   decode_stage i_decode (
       .clk  (clk),
@@ -158,12 +195,13 @@ module arx_core
 
       .reg_wb_i(reg_wb),
 
-      .dbg_used_regs_o(id_dbg_used_regs_out),
-      .dbg_x_o(dbg_x),
+      .alloc_o    (alloc),
+      .alloc_tag_o(alloc_tag),
+
+      .dbg_tag_o(dbg_tag),
 
       .busy_o(id_busy),
-      .perf_stall_raw_o(id_stall_raw),
-      .perf_stall_ex_o(id_stall_ex)
+      .perf_stall_o(id_stall)
   );
 
   // EXECUTE STAGE
@@ -187,13 +225,25 @@ module arx_core
       .redir_ready_i(redir_ex_ready),
       .redir_pc_o   (redir_ex_pc),
 
+      .rs_1_tag_o  (rs_1_tag),
+      .rs_1_data_i (rs_1_data),
+      .rs_1_ready_i(rs_1_ready),
+      .rs_2_tag_o  (rs_2_tag),
+      .rs_2_data_i (rs_2_data),
+      .rs_2_ready_i(rs_2_ready),
+
+      .wr_en_o  (ex_wr_en),
+      .wr_tag_o (ex_wr_tag),
+      .wr_data_o(ex_wr_data),
+
       .btb_upd_valid_o(btb_upd_valid),
       .btb_upd_ready_i(btb_upd_ready),
       .btb_upd_pc_o   (btb_upd_pc),
       .btb_upd_taken_o(btb_upd_taken),
 
-      .busy_o (ex_busy),
-      .stall_o(ex_stall)
+      .busy_o(ex_busy),
+      .stall_o(ex_stall),
+      .stall_operands_o(ex_stall_operands)
   );
 
   // MEMORY STAGE
@@ -262,9 +312,9 @@ module arx_core
   assign id_issue                = id2ex_valid & id2ex_ready;
 
   assign dbg_perf.issue          = id_issue;
-  assign dbg_perf.stall_raw      = id_stall_raw;
-  assign dbg_perf.stall_ex       = id_stall_ex;
-  assign dbg_perf.stall_frontend = ~(id_issue | id_stall_raw | id_stall_ex);
+  assign dbg_perf.stall_raw      = ex_stall_operands;
+  assign dbg_perf.stall_ex       = id_stall & ~ex_stall_operands;
+  assign dbg_perf.stall_frontend = ~(id_issue | id_stall | ex_stall_operands);
   assign dbg_perf.commit         = dbg_commit.valid;
   assign dbg_perf.redirect       = redirect;
   assign dbg_perf.mdu_wait       = ex_stall;

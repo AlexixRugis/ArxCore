@@ -15,8 +15,8 @@
 typedef struct {
     uint32_t cycles;
     uint32_t issue;           // instructions issued ID -> EX
-    uint32_t stall_raw;       // ID waits for a source register
-    uint32_t stall_ex;        // ID ready, EX busy (MDU, memory)
+    uint32_t stall_raw;       // EX waits for a source register
+    uint32_t stall_ex;        // ID ready, EX busy with MDU or memory
     uint32_t stall_frontend;  // ID has nothing to issue (fetch, redirect)
     uint32_t instret;         // instructions retired
     uint32_t redirect;        // mispredicted next PC

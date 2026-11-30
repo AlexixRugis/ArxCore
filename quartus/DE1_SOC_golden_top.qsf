@@ -816,10 +816,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/redir_epoch
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/btb.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/mem_op_req_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/mem_op_resp_decoder.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/reg_file.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/phys_reg_file.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/rename_table.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/free_list.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/insn_decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/ctrl_decoder.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/scoreboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/operand_mux.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/branch_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../arx_core/src/units/halt_ctrl.sv

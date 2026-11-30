@@ -43,11 +43,16 @@ package pipeline_pkg;
   typedef struct packed {
     logic [EPOCH_WIDTH-1:0] epoch;
 
-    logic [XLEN-1:0] rs1;
-    logic [XLEN-1:0] rs2;
+    logic                  rs1_used;
+    logic [PREG_WIDTH-1:0] rs1_tag;
+    logic                  rs2_used;
+    logic [PREG_WIDTH-1:0] rs2_tag;
+
     logic [XLEN-1:0] imm;
 
     logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [ADDR_WIDTH-1:0] pc;
     logic [ADDR_WIDTH-1:0] pred_pc;
     branch_type_e          pc_addr_type;
@@ -67,9 +72,11 @@ package pipeline_pkg;
   } id2ex_t;
 
   typedef struct packed {
-    logic [XLEN-1:0] alu_res;
-    logic [XLEN-1:0] rs2;
-    logic [4:0]      rd;
+    logic [XLEN-1:0]       alu_res;
+    logic [XLEN-1:0]       rs2;
+    logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
 
     logic [ADDR_WIDTH-1:0] pc;
 
@@ -87,12 +94,17 @@ package pipeline_pkg;
     logic [XLEN-1:0] alu_res;
 
     logic [4:0]            rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [ADDR_WIDTH-1:0] pc;
   } mem2wb_t;
 
   typedef struct packed {
     logic we;
+    logic is_load;  // other results are already in the physical register
     logic [4:0] rd;
+    logic [PREG_WIDTH-1:0] rd_tag;
+    logic [PREG_WIDTH-1:0] rd_old_tag;
     logic [XLEN-1:0] data;
   } reg_wb_t;
 
@@ -109,8 +121,8 @@ package pipeline_pkg;
   // stall_frontend classify every cycle at the ID -> EX boundary.
   typedef struct packed {
     logic issue;           // instruction moves ID -> EX
-    logic stall_raw;       // ID waits for a source register (scoreboard)
-    logic stall_ex;        // ID is ready, EX does not accept
+    logic stall_raw;       // EX waits for a source register
+    logic stall_ex;        // ID is ready, EX is busy with something else
     logic stall_frontend;  // ID has no instruction to issue
     logic commit;          // instruction leaves WB
     logic redirect;        // next PC mispredicted
