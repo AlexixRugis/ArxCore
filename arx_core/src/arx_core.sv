@@ -52,20 +52,18 @@ module arx_core
   logic redir_ex_valid;
   logic redir_ex_ready;
   logic [ADDR_WIDTH-1:0] redir_ex_pc;
+  logic [ADDR_WIDTH-1:0] redir_ex_src_pc;
+  logic redir_ex_branch_taken;
 
   logic redir_if_valid;
   logic redir_if_ready;
   logic [ADDR_WIDTH-1:0] redir_if_pc;
+  logic [ADDR_WIDTH-1:0] redir_if_src_pc;
+  logic redir_if_branch_taken;
   logic [EPOCH_WIDTH-1:0] redir_if_epoch;
 
   logic redirect;
   logic [EPOCH_WIDTH-1:0] redirect_epoch;
-
-  // BTB update channel EX -> IF; the target is the redirect PC
-  logic btb_upd_valid;
-  logic btb_upd_ready;
-  logic [ADDR_WIDTH-1:0] btb_upd_pc;
-  logic btb_upd_taken;
 
   redir_epoch_unit i_redir_epoch_unit (
       .clk  (clk),
@@ -74,10 +72,14 @@ module arx_core
       .up_valid_i(redir_ex_valid),
       .up_ready_o(redir_ex_ready),
       .up_pc_i   (redir_ex_pc),
+      .up_src_pc_i(redir_ex_src_pc),
+      .up_branch_taken_i(redir_ex_branch_taken),
 
       .down_valid_o(redir_if_valid),
       .down_ready_i(redir_if_ready),
       .down_pc_o   (redir_if_pc),
+      .down_src_pc_o(redir_if_src_pc),
+      .down_branch_taken_o(redir_if_branch_taken),
       .down_epoch_o(redir_if_epoch),
 
       .redir_o(redirect),
@@ -100,18 +102,12 @@ module arx_core
       // -----------------
 
       // REDIRECT CHANNEL
-      .redir_valid_i(redir_if_valid),
-      .redir_ready_o(redir_if_ready),
-      .redir_pc_i   (redir_if_pc),
-      .redir_epoch_i(redir_if_epoch),
-      // -----------------
-
-      // BTB UPDATE CHANNEL
-      .btb_upd_valid_i (btb_upd_valid),
-      .btb_upd_ready_o (btb_upd_ready),
-      .btb_upd_pc_i    (btb_upd_pc),
-      .btb_upd_target_i(redir_ex_pc),
-      .btb_upd_taken_i (btb_upd_taken),
+      .redir_valid_i       (redir_if_valid),
+      .redir_ready_o       (redir_if_ready),
+      .redir_pc_i          (redir_if_pc),
+      .redir_src_pc_i      (redir_if_src_pc),
+      .redir_branch_taken_i(redir_if_branch_taken),
+      .redir_epoch_i       (redir_if_epoch),
       // -----------------
 
       // OUT DATA
@@ -224,6 +220,8 @@ module arx_core
       .redir_valid_o(redir_ex_valid),
       .redir_ready_i(redir_ex_ready),
       .redir_pc_o   (redir_ex_pc),
+      .redir_src_pc_o   (redir_ex_src_pc),
+      .redir_branch_taken_o(redir_ex_branch_taken),
 
       .rs_1_tag_o  (rs_1_tag),
       .rs_1_data_i (rs_1_data),
@@ -235,11 +233,6 @@ module arx_core
       .wr_en_o  (ex_wr_en),
       .wr_tag_o (ex_wr_tag),
       .wr_data_o(ex_wr_data),
-
-      .btb_upd_valid_o(btb_upd_valid),
-      .btb_upd_ready_i(btb_upd_ready),
-      .btb_upd_pc_o   (btb_upd_pc),
-      .btb_upd_taken_o(btb_upd_taken),
 
       .busy_o(ex_busy),
       .stall_o(ex_stall),

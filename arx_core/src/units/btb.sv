@@ -16,11 +16,10 @@ module btb
     // -----------------
 
     // UPDATE CHANNEL: taken stores the target, not taken drops the entry
-    input  logic                  upd_valid_i,
-    output logic                  upd_ready_o,
-    input  logic [ADDR_WIDTH-1:0] upd_pc_i,
-    input  logic [ADDR_WIDTH-1:0] upd_target_i,
-    input  logic                  upd_taken_i
+    input logic                  upd_valid_i,
+    input logic [ADDR_WIDTH-1:0] upd_pc_i,
+    input logic [ADDR_WIDTH-1:0] upd_target_i,
+    input logic                  upd_taken_i
     // -----------------
 );
 
@@ -33,7 +32,6 @@ module btb
 
   logic [INDEX_W-1:0] lookup_index;
   logic [INDEX_W-1:0] upd_index;
-  logic upd_fire;
 
   logic entry_valid_ff;
   logic [TAG_W+TARGET_W-1:0] entry_ff;
@@ -42,19 +40,16 @@ module btb
   assign lookup_index = lookup_pc_i[INDEX_W+1:2];
   assign upd_index    = upd_pc_i[INDEX_W+1:2];
 
-  assign upd_ready_o  = 1'b1;
-  assign upd_fire     = upd_valid_i & upd_ready_o;
-
   always_ff @(posedge clk or negedge arstn) begin
     if (~arstn) begin
       valid_ff <= '0;
-    end else if (upd_fire) begin
+    end else if (upd_valid_i) begin
       valid_ff[upd_index] <= upd_taken_i;
     end
   end
 
   always_ff @(posedge clk) begin
-    if (upd_fire & upd_taken_i) begin
+    if (upd_valid_i & upd_taken_i) begin
       mem[upd_index] <= {upd_pc_i[ADDR_WIDTH-1:INDEX_W+2], upd_target_i[ADDR_WIDTH-1:2]};
     end
   end

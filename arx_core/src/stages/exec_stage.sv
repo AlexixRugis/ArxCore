@@ -20,6 +20,8 @@ module exec_stage
     output logic            redir_valid_o,
     input  logic            redir_ready_i,
     output logic [XLEN-1:0] redir_pc_o,
+    output logic [XLEN-1:0] redir_src_pc_o,
+    output logic            redir_branch_taken_o,
     // -----------
 
     // PHYSICAL REGISTERS
@@ -32,13 +34,6 @@ module exec_stage
     output logic                  wr_en_o,
     output logic [PREG_WIDTH-1:0] wr_tag_o,
     output logic [      XLEN-1:0] wr_data_o,
-    // -----------
-
-    // BTB UPDATE
-    output logic            btb_upd_valid_o,
-    input  logic            btb_upd_ready_i,
-    output logic [XLEN-1:0] btb_upd_pc_o,
-    output logic            btb_upd_taken_o,
     // -----------
 
     output logic busy_o,
@@ -224,26 +219,27 @@ module exec_stage
       .rs1_i       (rs_1_data_i),
       .imm_i       (data_ff.imm),
       .pred_pc_i   (data_ff.pred_pc),
-      .taken_o     (btb_upd_taken_o),
+      .taken_o     (redir_branch_taken_o),
       .mispredict_o(mispredict),
       .redir_pc_o  (redir_pc_o)
   );
 
-  assign btb_upd_pc_o = data_ff.pc;
+  assign redir_src_pc_o = data_ff.pc;
 
   el_fork #(
-      .N(3)
+      .N(2)
   ) i_out_fork (
       .clk  (clk),
       .arstn(arstn),
 
       .up_valid_i(res_valid),
       .up_ready_o(res_ready),
-      .en_i      ({mispredict, mispredict, 1'b1}),
+      .en_i      ({mispredict, 1'b1}),
 
-      .down_valid_o({btb_upd_valid_o, redir_valid_o, down_valid_o}),
-      .down_ready_i({btb_upd_ready_i, redir_ready_i, down_ready_i})
+      .down_valid_o({redir_valid_o, down_valid_o}),
+      .down_ready_i({redir_ready_i, down_ready_i})
   );
+
 
   assign busy_o = valid;
   assign stall_o = valid & operands_valid & data_ff.mdu_en & ~mdu_valid_out;
