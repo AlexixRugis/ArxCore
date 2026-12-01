@@ -28,9 +28,25 @@ module fifo #(
   logic buf_rd_en;
   logic buf_wr_en;
 
-  logic [CNT_W-1:0] cnt_ff;
-  logic [CNT_W-1:0] rd_ptr_ff;
-  logic [CNT_W-1:0] wr_ptr_ff;
+  logic [CNT_W-1:0] cnt;
+  logic [CNT_W-1:0] rd_ptr;
+  logic [CNT_W-1:0] wr_ptr;
+  logic full;
+  logic empty;
+
+  fifo_ptr_ctrl #(
+      .DEPTH(DEPTH)
+  ) i_fifo_ptr_ctrl (
+      .clk(clk),
+      .rst_n(rst_n),
+      .rd_en_i(buf_rd_en),
+      .wr_en_i(buf_wr_en),
+      .cnt_o(cnt),
+      .rd_ptr_o(rd_ptr),
+      .wr_ptr_o(wr_ptr),
+      .full_o(full),
+      .empty_o(empty)
+  );
 
   logic [DATA_W-1:0] mem[DEPTH];
 
@@ -39,60 +55,28 @@ module fifo #(
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n) begin
-      cnt_ff <= '0;
-    end else begin
-      if (buf_rd_en && ~buf_wr_en) begin
-        cnt_ff <= cnt_ff - 1'b1;
-      end else if (~buf_rd_en && buf_wr_en) begin
-        cnt_ff <= cnt_ff + 1'b1;
-      end
-    end
-  end
-
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-      rd_ptr_ff <= '0;
-    end else begin
-      if (buf_rd_en) begin
-        rd_ptr_ff <= (rd_ptr_ff == PTR_MAX) ? '0 : rd_ptr_ff + 1'b1;
-      end
-    end
-  end
-
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-      wr_ptr_ff <= '0;
-    end else begin
-      if (buf_wr_en) begin
-        wr_ptr_ff <= (wr_ptr_ff == PTR_MAX) ? '0 : wr_ptr_ff + 1'b1;
-      end
-    end
-  end
-
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
       for (int i = 0; i < DEPTH; i = i + 1) begin
         mem[i] <= '0;
       end
     end else begin
       if (buf_wr_en) begin
-        mem[wr_ptr_ff] <= up_data_i;
+        mem[wr_ptr] <= up_data_i;
       end
     end
   end
 
   generate
     if (BYPASS_EN) begin : g_bypass
-      assign up_ready_o = (cnt_ff < CNT_MAX) || (FULL_PASS_EN && down_ready_i);
-      assign down_valid_o = (|cnt_ff) || up_valid_i;
-      assign down_data_o = (|cnt_ff) ? mem[rd_ptr_ff] : up_data_i;
+      assign up_ready_o = !full || (FULL_PASS_EN && down_ready_i);
+      assign down_valid_o = !empty || up_valid_i;
+      assign down_data_o = !empty ? mem[rd_ptr] : up_data_i;
 
-      assign bypass = (~|cnt_ff) && down_valid_o && down_ready_i;
+      assign bypass = empty && down_valid_o && down_ready_i;
     end else begin : g_no_bypass
       assign bypass = 1'b0;
-      assign up_ready_o = cnt_ff < CNT_MAX;
-      assign down_data_o = mem[rd_ptr_ff];
-      assign down_valid_o = |cnt_ff;
+      assign up_ready_o = !full;
+      assign down_data_o = mem[rd_ptr];
+      assign down_valid_o = !empty;
     end
   endgenerate
 endmodule
