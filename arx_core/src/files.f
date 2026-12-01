@@ -6,6 +6,7 @@ include/instr_pkg.sv
 include/pipeline_pkg.sv
 common/mem_req_if.sv
 common/mem_resp_if.sv
+common/fifo_ptr_ctrl.sv
 common/fifo.sv
 common/el_buf.sv
 common/el_fork.sv
