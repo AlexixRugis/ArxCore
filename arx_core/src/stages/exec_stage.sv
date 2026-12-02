@@ -1,5 +1,5 @@
 module exec_stage
-  import arx_core_config_pkg::*, pipeline_pkg::*, instr_pkg::*;
+  import arx_core_config_pkg::*, pipeline_pkg::*, instr_pkg::*, branch_pkg::*;
 (
     input logic clk,
     input logic arstn,

@@ -4,7 +4,7 @@
 // one insn_* response, which decode pops even if the instruction was redirected
 // away.
 module fetch_stage
-  import arx_core_config_pkg::*, pipeline_pkg::*;
+  import arx_core_config_pkg::*, pipeline_pkg::*, branch_pkg::*;
 (
     input logic clk,
     input logic arstn,
@@ -108,7 +108,7 @@ module fetch_stage
 
       .up_valid_i(redir_valid_i),
       .up_ready_o(redir_ready_o),
-      .up_data_i ({redir_epoch_i, redir_pc_i}),
+      .up_data_i ({redir_epoch_i, redir_data_i.tgt_pc}),
 
       .down_valid_o(redir_q_valid),
       .down_ready_i(redir_q_ready),

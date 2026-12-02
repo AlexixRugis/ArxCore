@@ -1,5 +1,5 @@
 module arx_core
-  import arx_core_config_pkg::*, pipeline_pkg::*;
+  import arx_core_config_pkg::*, pipeline_pkg::*, branch_pkg::*;
 (
     input logic clk,
     input logic arstn,

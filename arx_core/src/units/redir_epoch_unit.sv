@@ -34,7 +34,7 @@ module redir_epoch_unit
 
   assign down_valid_o      = up_valid_i;
   assign up_ready_o        = down_ready_i;
-  assign down_redir_data_o = redir_data_i;
+  assign down_redir_data_o = up_redir_data_i;
 
   assign down_epoch_o      = epoch_cnt_next;
 
