@@ -19,12 +19,10 @@ module fetch_stage
     // -----------------
 
     // REDIRECT CHANNEL
-    input  logic                   redir_valid_i,
-    output logic                   redir_ready_o,
-    input  logic [ ADDR_WIDTH-1:0] redir_pc_i,
-    input  logic [ ADDR_WIDTH-1:0] redir_src_pc_i,
-    input  logic                   redir_branch_taken_i,
-    input  logic [EPOCH_WIDTH-1:0] redir_epoch_i,
+    input  logic                            redir_valid_i,
+    output logic                            redir_ready_o,
+    input  redir_fields_t                   redir_data_i,
+    input  logic          [EPOCH_WIDTH-1:0] redir_epoch_i,
     // -----------------
 
     // TO DECODE: PC/EPOCH
@@ -73,9 +71,9 @@ module fetch_stage
       .target_o   (btb_target),
 
       .upd_valid_i (redir_valid_i && redir_ready_o),
-      .upd_pc_i    (redir_src_pc_i),
-      .upd_target_i(redir_pc_i),
-      .upd_taken_i (redir_branch_taken_i)
+      .upd_pc_i    (redir_data_i.src_pc),
+      .upd_target_i(redir_data_i.tgt_pc),
+      .upd_taken_i (redir_data_i.branch_taken)
   );
 
   assign pc_pred = btb_hit ? btb_target : pc_ff + pc_incr_ff;

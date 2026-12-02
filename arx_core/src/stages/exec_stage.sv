@@ -17,11 +17,9 @@ module exec_stage
     // -----------
 
     // REDIRECT
-    output logic            redir_valid_o,
-    input  logic            redir_ready_i,
-    output logic [XLEN-1:0] redir_pc_o,
-    output logic [XLEN-1:0] redir_src_pc_o,
-    output logic            redir_branch_taken_o,
+    output logic          redir_valid_o,
+    input  logic          redir_ready_i,
+    output redir_fields_t redir_data_o,
     // -----------
 
     // PHYSICAL REGISTERS
@@ -209,6 +207,8 @@ module exec_stage
   // corrects the BTB. All outputs fire independently.
 
   logic mispredict;
+  logic [ADDR_WIDTH-1:0] redir_tgt_pc;
+  logic redir_branch_taken;
 
   branch_unit i_branch_unit (
       .cond_en_i   (data_ff.alu_en),
@@ -219,12 +219,14 @@ module exec_stage
       .rs1_i       (rs_1_data_i),
       .imm_i       (data_ff.imm),
       .pred_pc_i   (data_ff.pred_pc),
-      .taken_o     (redir_branch_taken_o),
+      .taken_o     (redir_branch_taken),
       .mispredict_o(mispredict),
-      .redir_pc_o  (redir_pc_o)
+      .redir_pc_o  (redir_tgt_pc)
   );
 
-  assign redir_src_pc_o = data_ff.pc;
+  assign redir_data_o.src_pc = data_ff.pc;
+  assign redir_data_o.tgt_pc = redir_tgt_pc;
+  assign redir_data_o.branch_taken = redir_branch_taken;
 
   el_fork #(
       .N(2)

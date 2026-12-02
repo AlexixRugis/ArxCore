@@ -51,15 +51,11 @@ module arx_core
   // broadcast to decode
   logic redir_ex_valid;
   logic redir_ex_ready;
-  logic [ADDR_WIDTH-1:0] redir_ex_pc;
-  logic [ADDR_WIDTH-1:0] redir_ex_src_pc;
-  logic redir_ex_branch_taken;
+  redir_fields_t redir_ex_data;
 
   logic redir_if_valid;
   logic redir_if_ready;
-  logic [ADDR_WIDTH-1:0] redir_if_pc;
-  logic [ADDR_WIDTH-1:0] redir_if_src_pc;
-  logic redir_if_branch_taken;
+  redir_fields_t redir_if_data;
   logic [EPOCH_WIDTH-1:0] redir_if_epoch;
 
   logic redirect;
@@ -71,15 +67,11 @@ module arx_core
 
       .up_valid_i(redir_ex_valid),
       .up_ready_o(redir_ex_ready),
-      .up_pc_i   (redir_ex_pc),
-      .up_src_pc_i(redir_ex_src_pc),
-      .up_branch_taken_i(redir_ex_branch_taken),
+      .up_redir_data_i(redir_ex_data),
 
       .down_valid_o(redir_if_valid),
       .down_ready_i(redir_if_ready),
-      .down_pc_o   (redir_if_pc),
-      .down_src_pc_o(redir_if_src_pc),
-      .down_branch_taken_o(redir_if_branch_taken),
+      .down_redir_data_o(redir_if_data),
       .down_epoch_o(redir_if_epoch),
 
       .redir_o(redirect),
@@ -102,12 +94,10 @@ module arx_core
       // -----------------
 
       // REDIRECT CHANNEL
-      .redir_valid_i       (redir_if_valid),
-      .redir_ready_o       (redir_if_ready),
-      .redir_pc_i          (redir_if_pc),
-      .redir_src_pc_i      (redir_if_src_pc),
-      .redir_branch_taken_i(redir_if_branch_taken),
-      .redir_epoch_i       (redir_if_epoch),
+      .redir_valid_i(redir_if_valid),
+      .redir_ready_o(redir_if_ready),
+      .redir_data_i (redir_if_data),
+      .redir_epoch_i(redir_if_epoch),
       // -----------------
 
       // OUT DATA
@@ -219,9 +209,7 @@ module arx_core
 
       .redir_valid_o(redir_ex_valid),
       .redir_ready_i(redir_ex_ready),
-      .redir_pc_o   (redir_ex_pc),
-      .redir_src_pc_o   (redir_ex_src_pc),
-      .redir_branch_taken_o(redir_ex_branch_taken),
+      .redir_data_o (redir_ex_data),
 
       .rs_1_tag_o  (rs_1_tag),
       .rs_1_data_i (rs_1_data),
